@@ -182,6 +182,10 @@ button:disabled { opacity: .5; }
       </select>
     </div>
     <div class="field">
+      <label for="note_hold">A full blow holds the note<small>Blow until the Blow bar is full and stay there for 2 seconds: the note, or the arpeggio, then goes on by itself, whatever you blow or tilt after that. To take it back, let go, then give it a full blow for 2 seconds again. Pausing ends it too.</small></label>
+      <input id="note_hold" name="note_hold" type="checkbox">
+    </div>
+    <div class="field">
       <label for="note_vel_blow">Velocity follows the blow<small>A blow that starts hard gives a note a high velocity, a gentle one a low velocity. The line under the bars above shows the velocity of the last note. Velocity is only how a note starts: see "Blow also as aftertouch" for what follows the blow after that.</small></label>
       <input id="note_vel_blow" name="note_vel_blow" type="checkbox">
     </div>
@@ -596,6 +600,7 @@ function show(s) {
     note = s.note < 0 ? 'No note' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + ')';
     // the velocity stays up after the note, so that it can be read at leisure
     note += s.velocity > 0 ? (s.note < 0 ? ', the last one had velocity ' : ', velocity ') + s.velocity + '.' : '.';
+    if (s.held) note += ' Held: a full blow for 2 seconds lets it go.';
   }
   $('note_now').textContent = note;
   $('rate').textContent = s.rate > 0 ? s.rate + ' breath readings per second.' : '';

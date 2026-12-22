@@ -29,6 +29,7 @@ const Setting settings[] = {
   {"note_attack_ms", SETTING_BYTE, &noteAttackTime,  0,         100},
   {"note_velocity", SETTING_BYTE,  &noteVelocity,    1,         127},
   {"note_end",      SETTING_BYTE,  &noteEnd,         0,         1},
+  {"note_hold",     SETTING_BYTE,  &noteHold,        0,         1},
   // MIDI notes mode (mode_notes.h)
   {"note_aftertouch", SETTING_BYTE, &notesAftertouch, 0,        1},
   // arpeggio mode (mode_arp.h)

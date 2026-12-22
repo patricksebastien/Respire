@@ -38,6 +38,8 @@
 //   - breath() and tilt() are called from loop(), which never waits: no delay() in a mode.
 //   - A mode that plays notes says which one is sounding in noteSounding (notes.h), for the
 //     settings page.
+//   - A mode that plays notes lets a full blow hold its note (noteHeldNow in notes.h): first
+//     thing in breath(), and while noteHeld is true it sends nothing but what goes by the clock.
 
 struct PlayMode {
   const char *name;               // for the serial port

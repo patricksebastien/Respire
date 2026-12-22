@@ -97,10 +97,10 @@ void arpNoteOff(uint8_t velocity) {
 void arpPlay(uint8_t velocity) {
   arpNoteOff(noteReleaseVelocity);
   // the chord follows tilt A. As in the MIDI notes mode, tilt A has to be clearly nearer to
-  // another note before the chord moves there
+  // another note before the chord moves there. (A held arpeggio stays on its chord.)
   float pitch = notePitchNow();
   uint8_t nearest = noteNearest(pitch);
-  if (nearest != arpRoot && fabsf(pitch - nearest) + notesChangeMargin < fabsf(pitch - arpRoot)) {
+  if (!noteHeld && nearest != arpRoot && fabsf(pitch - nearest) + notesChangeMargin < fabsf(pitch - arpRoot)) {
     arpRoot = nearest;
   }
   uint8_t step = (arpStep < 1) ? 1 : arpStep;
@@ -128,6 +128,7 @@ void arpStart(uint8_t velocity) {
 }
 
 void arpStop(uint8_t velocity) {
+  noteHeld = false;
   if (!arpRunning) return;
   if (arpPressureSent != CC_NOT_SENT && arpPressureSent != 0) {
     arpPressureSent = 0;                      // leave no aftertouch behind on the channel
@@ -143,6 +144,7 @@ void arpStop(uint8_t velocity) {
 // ---- the functions of the mode (see modes.h) --------------------------------------------------
 
 void arpBreath() {
+  if (noteHeldNow(arpRunning)) return;        // held (see notes.h): it runs on by itself, in arpTick()
   controllerBreath();
   uint8_t velocity;
   if (!arpRunning) {
@@ -159,6 +161,7 @@ void arpBreath() {
 }
 
 void arpTilt(uint8_t which) {
+  if (noteHeld) return;
   controllerTilt(which);          // where tilt A is counts when the next note starts
 }
 
@@ -178,8 +181,8 @@ void arpTick() {
   if (micros() - arpStepAt >= period) {
     arpStepAt = micros();
   }
-  if (blowOut >= noteStopLevel) {               // (not > 0: see noteStopLevel)
-    arpVelocity = noteVelocityNow();          // not blowing (it runs until a suck): as the last one
+  if (!noteHeld && blowOut >= noteStopLevel) {  // (not > 0: see noteStopLevel)
+    arpVelocity = noteVelocityNow();          // not blowing (it runs until a suck), or held: as the last one
   }
   arpPlay(arpVelocity);
 }

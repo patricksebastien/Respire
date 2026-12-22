@@ -141,6 +141,13 @@ lowest note. When you start blowing, the note nearest to where tilt A is starts.
   blow itself set how loud it is: see [MIDI notes](#midi-notes).
 - A note ends when you stop blowing. Or, if you choose so, only with a suck: until then the note
   stays, and blowing again shapes the same note.
+- A full blow can hold the note, if you switch that on ("A full blow holds the note"). Blow
+  until the Blow bar of the settings page is full and stay there for 2 seconds: from then on the
+  note, or the arpeggio, goes on by itself. You can stop blowing and put the device down:
+  nothing you blow or tilt is sent, so the note stays exactly as it was. To take it back, let
+  go, then give it a full blow for 2 seconds again: breath and tilt are listened to again, and
+  the note ends when you stop blowing. One long blow only does one of the two. A single tap
+  (pause) ends a held note too, and so does saving the settings.
 - Set the two positions of tilt A (see [Tilt](#tilt)). Without them every note is the lowest note.
 - Pausing (a single tap, or the page) ends the note that is sounding, and so does saving the
   settings or changing the mode: no note is left hanging.
@@ -319,7 +326,7 @@ if the board can measure it) and changes these without uploading:
 
 | Part | What can be set |
 |---|---|
-| Playing mode | Classic, MPE notes, MIDI notes or arpeggio (see [Playing modes](#playing-modes)). For the arpeggio: the tempo, the notes to the beat, the order of the notes, how many notes the chord has, how far apart they are in the scale, and how long each lasts. For those that play notes: the lowest and highest note, the scale, when a note ends, and whether the velocity follows the blow (and for how long the blow is measured) or is fixed. For MIDI notes and the arpeggio also whether blow is sent as aftertouch. For MPE also the pitch bend range and the channel of the notes |
+| Playing mode | Classic, MPE notes, MIDI notes or arpeggio (see [Playing modes](#playing-modes)). For the arpeggio: the tempo, the notes to the beat, the order of the notes, how many notes the chord has, how far apart they are in the scale, and how long each lasts. For those that play notes: the lowest and highest note, the scale, when a note ends, whether a full blow holds the note, and whether the velocity follows the blow (and for how long the blow is measured) or is fixed. For MIDI notes and the arpeggio also whether blow is sent as aftertouch. For MPE also the pitch bend range and the channel of the notes |
 | Breath | Measure the rest pressure again. The dead band around rest. The pressure that gives the highest blow value, and the one for suck: blow as hard as you will when playing, then press **Use the strongest blow so far**. The response curves of blow and suck |
 | Tilt | The tilt mode after power-up. For tilt A and for tilt B: its two positions, the ones that give 0 and 127 (hold the device at one end of the movement and press **Use where it is now**), its response curve, whether it is split in two, and its rest position (see [Tilt](#tilt)) |
 | Smoothing | The filter on or off, its two values, and the step hysteresis |

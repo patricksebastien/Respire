@@ -211,7 +211,7 @@ void webSendState() {
            "\"usableA\":%d,\"usableB\":%d,\"arcA\":%.0f,\"arcB\":%.0f,"
            "\"splitA\":%d,\"splitB\":%d,\"restA\":%.0f,\"restB\":%.0f,\"rate\":%.0f,"
            "\"battery\":%.2f,\"batteryOk\":%d,\"batteryPercent\":%.0f,\"batteryLow\":%d,"
-           "\"mode\":%d,\"tiltsUsed\":%d,\"note\":%d,\"velocity\":%d}",
+           "\"mode\":%d,\"tiltsUsed\":%d,\"note\":%d,\"velocity\":%d,\"held\":%d}",
            bridgeFound, sendSensorData, usePressureSensor, useAccelerometerSensor,
            lastReading, restLow, restHigh,
            blowOut, suckOut, peakBlow, peakSuck,
@@ -221,7 +221,7 @@ void webSendState() {
            tiltA.split, tiltB.split, tiltA.restAt * RAD_TO_DEG, tiltB.restAt * RAD_TO_DEG,
            rateReadings,
            batteryMeasured ? batteryVolts : 0.0f, batteryFound(), batteryPercent(), batteryLow(),
-           modeActive, modeTiltsUsed(), noteSounding, noteSoundingVelocity);
+           modeActive, modeTiltsUsed(), noteSounding, noteSoundingVelocity, noteHeld);
   webServer.send(200, "application/json", json);
 }
 

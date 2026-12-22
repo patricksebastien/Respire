@@ -14,6 +14,8 @@
 //                    hard the blow is at that moment
 //   tilt A, tilt B   their controllers as in the controller mode, while switched on with double taps
 //   the note ends    when blowing stops, or (noteEnd) only with a suck
+//   a full blow      kept for 2 seconds, if chosen (noteHold): holds the note, see notes.h.
+//                    While it is held, nothing here is sent
 //
 // The notes are on the same MIDI channel as the controllers (midiChannel).
 
@@ -61,6 +63,7 @@ void notesStart(uint8_t note, uint8_t velocity) {
 }
 
 void notesStop(uint8_t velocity) {
+  noteHeld = false;
   if (!notesOn) return;
   if (notesPressureSent != CC_NOT_SENT && notesPressureSent != 0) {
     notesPressureSent = 0;                                       // leave no aftertouch behind on the channel
@@ -78,6 +81,7 @@ void notesStop(uint8_t velocity) {
 // ---- the four functions of the mode (see modes.h) -------------------------------------------
 
 void notesBreath() {
+  if (noteHeldNow(notesOn)) return;
   // the controllers first: a note starts with its breath value already there, and ends after
   // the breath went to 0
   controllerBreath();
@@ -96,6 +100,7 @@ void notesBreath() {
 }
 
 void notesTilt(uint8_t which) {
+  if (noteHeld) return;
   controllerTilt(which);
   if (which != 0 || !notesOn || !modeMaySend()) {
     return;

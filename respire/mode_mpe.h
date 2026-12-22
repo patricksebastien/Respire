@@ -94,6 +94,7 @@ void mpeStartNote(uint8_t velocity) {
 }
 
 void mpeEndNote(uint8_t velocity) {
+  noteHeld = false;
   if (!mpeNoteOn) return;
   sendMidi(128 + (mpeNoteChannel - 1), mpeNote, velocity);       // note off
   mpeNoteOn = false;
@@ -107,6 +108,7 @@ void mpeEndNote(uint8_t velocity) {
 // ---- the four functions of the mode (see modes.h) -------------------------------------------
 
 void mpeBreath() {
+  if (noteHeldNow(mpeNoteOn)) return;         // held (see notes.h): its pressure stays
   uint8_t velocity;
   if (!mpeNoteOn) {
     if (noteStartsNow(velocity)) {
@@ -122,7 +124,7 @@ void mpeBreath() {
 }
 
 void mpeTilt(uint8_t which) {
-  if (!mpeNoteOn) return;
+  if (!mpeNoteOn || noteHeld) return;         // held: its bend and slide stay too
   if (which == 0) {
     mpeSendBend();
   } else {

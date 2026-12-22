@@ -17,6 +17,14 @@
 // playing (warmth and moisture in the tube), and once it has left the dead band, blow rests a
 // little above 0 and never gets there. So a note ends under noteStopLevel, and starts at
 // noteStartLevel, a bit higher, so that a breath at the border does not start and end notes.
+//
+// Holding a note (noteHold, off unless chosen). Blow at its highest, kept there for noteHoldTime,
+// holds the note that sounds: from then on it goes on by itself, and neither breath nor tilt is
+// listened to. Nothing is sent, so every controller, the aftertouch and the pitch stay where
+// they were, and you can stop blowing. Doing the same again lets the note go: breath and tilt
+// are listened to again, and the note ends when blowing stops, as always. Between the two the
+// blow has to let go, back to (nearly) nothing: one long full blow holds, it does not also let
+// go 2 seconds later. Pausing ends a held note like any other.
 
 // ---- settings: defaults here, the settings page can change them ---------------------------
 uint8_t noteLow = 48;             // (*) the note at the lowest position of tilt A (60 is middle C)
@@ -26,6 +34,7 @@ uint8_t noteVelocityFromBlow = 1; // (*) 1: the velocity of a note is how hard i
 uint8_t noteAttackTime = 20;      // (*) ms the start of a blow is watched for its velocity. The note starts after it
 uint8_t noteVelocity = 127;       // (*) the velocity of every note while it does not follow the blow
 uint8_t noteEnd = 0;              // (*) 0: a note ends when blowing stops. 1: with a suck
+uint8_t noteHold = 0;             // (*) 1: a full blow kept for noteHoldTime holds the note, and lets it go again
 
 // The notes of each scale, as semitones above the lowest note: '1' is in the scale.
 // (A new scale goes at the end: the numbers of the others are remembered in the preferences.)
@@ -43,6 +52,11 @@ const float noteStopLevel = 1.0;  // ... and ends when blow is back under this (
 const float noteSuckLevel = 2.0;  // of 127: with noteEnd 1, a suck stronger than this ends the note
 const uint8_t noteReleaseVelocity = 64;   // velocity of a note off when blowing just stopped
 
+const float noteHoldLevel = 125.0;        // of 127: blow at least this is "at its highest". (Not 127 itself:
+                                          // the smoothed value takes a while to get all the way there)
+const float noteHoldLetGo = 5.0;          // of 127: blow under this has let go
+const unsigned long noteHoldTime = 2000;  // ms blow has to stay at its highest
+
 // The MIDI note that is sounding right now, for the settings page. -1: none
 int16_t noteSounding = -1;
 uint8_t noteSoundingVelocity = 0; // ... and the velocity it started with
@@ -51,6 +65,12 @@ uint8_t noteSoundingVelocity = 0; // ... and the velocity it started with
 bool noteAttack = false;
 unsigned long noteAttackSince = 0;            // millis() when it began
 float noteAttackPeak = 0;                     // the highest blow value since, 0..127
+
+// Holding a note
+bool noteHeld = false;                        // the note is held: breath and tilt are not listened to
+bool noteHoldReady = true;                    // blow has let go since the hold last changed
+bool noteHoldCounting = false;                // blow is at its highest ...
+unsigned long noteHoldSince = 0;              // ... since this millis()
 
 // A blow value (0.0 .. 127.0) as a velocity. Never 0: a note on with velocity 0 is a note off.
 uint8_t noteVelocityOf(float blow) {
@@ -65,9 +85,52 @@ uint8_t noteVelocityNow() {
   return noteVelocityFromBlow ? noteVelocityOf(blowOut) : noteVelocity;
 }
 
-// Forget a blow that was being watched. For a mode's reset().
+// Forget a blow that was being watched, and that a note was held. For a mode's reset().
 void noteForget() {
   noteAttack = false;
+  noteHeld = false;
+  noteHoldCounting = false;
+}
+
+// Was blow just kept at its highest for noteHoldTime? Says yes once for each such blow: the
+// next one only counts after the blow has let go.
+bool noteHoldAsked() {
+  if (blowOut < noteHoldLetGo) {
+    noteHoldReady = true;
+  }
+  if (!noteHoldReady || blowOut < noteHoldLevel) {
+    noteHoldCounting = false;
+    return false;
+  }
+  if (!noteHoldCounting) {
+    noteHoldCounting = true;
+    noteHoldSince = millis();
+    return false;
+  }
+  if (millis() - noteHoldSince < noteHoldTime) {
+    return false;
+  }
+  noteHoldCounting = false;
+  noteHoldReady = false;
+  return true;
+}
+
+// Is the note held? A mode that plays notes calls this first with every breath reading, saying
+// whether a note of its own is sounding, and while the answer is yes does nothing with the
+// reading. Its tilt() looks at noteHeld and does nothing either. (A mode that ends its note
+// for another reason sets noteHeld to false itself.)
+bool noteHeldNow(bool sounding) {
+  if (!noteHold || !sounding) {
+    noteHeld = false;
+  }
+  if (!noteHold) {
+    noteHoldCounting = false;
+    return false;
+  }
+  if (noteHoldAsked()) {
+    noteHeld = sounding && !noteHeld;         // hold the note that sounds, or let the held one go
+  }
+  return noteHeld;
 }
 
 uint8_t noteLowest() {
