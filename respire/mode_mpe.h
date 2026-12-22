@@ -6,7 +6,8 @@
 // such channel (mpeChannel, 2 by default: the first note channel of an MPE instrument whose
 // main channel is 1).
 //
-//   blowing starts   note on. Which note: where tilt A is along the notes (see notes.h)
+//   blowing starts   note on. Which note: where tilt A is along the notes. Its velocity: how
+//                    hard the blow starts (see notes.h for both)
 //   blow             the pressure of the note (channel aftertouch), 0..127
 //   tilt A           glide: pitch bend, by as many semitones as tilt A has moved along the notes
 //                    since the note started. So a note starts in tune and slides from there
@@ -36,29 +37,14 @@ uint8_t mpeNote = 0;
 uint8_t mpeNoteChannel = 1;
 float mpeNotePitch = 0;           // where tilt A was along the notes when it started, in semitones
 
-const uint16_t MPE_NOT_SENT = 0xFFFF;
-uint16_t mpePressureSent = MPE_NOT_SENT;  // 0..127
-uint16_t mpeSlideSent = MPE_NOT_SENT;     // 0..127
-uint16_t mpeBendSent = MPE_NOT_SENT;      // 0..16383
-
-// A value of 0.0 .. 127.0 as the step to send, or false when it is not worth sending: it is the
-// step last sent, or so close to it that it would flicker (see sendCCIfChanged).
-bool mpeStepToSend(float value, uint16_t lastSent, uint8_t &step) {
-  if (value < 0) value = 0;
-  if (value > 127) value = 127;
-  step = (uint8_t)(value + 0.5f);
-  if (step == lastSent) return false;
-  if (lastSent != MPE_NOT_SENT && step != 0 && step != 127 &&
-      fabsf(value - lastSent) < 0.5f + sendHysteresis) {
-    return false;
-  }
-  return true;
-}
+uint16_t mpePressureSent = CC_NOT_SENT;  // 0..127
+uint16_t mpeSlideSent = CC_NOT_SENT;     // 0..127
+uint16_t mpeBendSent = CC_NOT_SENT;      // 0..16383
 
 // The three dimensions of the sounding note. Each goes out only when it changed.
 void mpeSendPressure() {
   uint8_t step;
-  if (!mpeStepToSend(blowOut, mpePressureSent, step)) return;
+  if (!noteStepToSend(blowOut, mpePressureSent, step)) return;
   mpePressureSent = step;
   sendMidi(208 + (mpeNoteChannel - 1), step, 0);          // channel aftertouch: one data byte
 }
@@ -68,7 +54,7 @@ void mpeSendSlide() {
   if (!tilt.usable) return;
   uint8_t step;
   float value = tilt.split ? (tilt.out + 127.0f) / 2.0f : tilt.out;
-  if (!mpeStepToSend(value, mpeSlideSent, step)) return;
+  if (!noteStepToSend(value, mpeSlideSent, step)) return;
   mpeSlideSent = step;
   sendMidi(176 + (mpeNoteChannel - 1), mpeSlideCC, step);
 }
@@ -80,12 +66,12 @@ void mpeSendBend() {
   if (bend < 0) bend = 0;
   if (bend > 16383) bend = 16383;
   long moved = bend - (long)mpeBendSent;
-  if (mpeBendSent != MPE_NOT_SENT && moved > -(long)mpeBendStep && moved < (long)mpeBendStep) return;
+  if (mpeBendSent != CC_NOT_SENT && moved > -(long)mpeBendStep && moved < (long)mpeBendStep) return;
   mpeBendSent = bend;
   sendMidi(224 + (mpeNoteChannel - 1), bend & 0x7F, bend >> 7);  // low 7 bits first
 }
 
-void mpeStartNote() {
+void mpeStartNote(uint8_t velocity) {
   mpeNoteChannel = mpeChannel;
   mpeNotePitch = notePitchNow();
   mpeNote = noteNearest(mpeNotePitch);
@@ -93,13 +79,14 @@ void mpeStartNote() {
   // its bend, slide and pressure go first, so that the note starts with them
   mpeBendSent = mpeBendCentre;
   sendMidi(224 + (mpeNoteChannel - 1), mpeBendCentre & 0x7F, mpeBendCentre >> 7);
-  mpeSlideSent = MPE_NOT_SENT;
+  mpeSlideSent = CC_NOT_SENT;
   mpeSendSlide();
-  mpePressureSent = MPE_NOT_SENT;
+  mpePressureSent = CC_NOT_SENT;
   mpeSendPressure();
-  sendMidi(144 + (mpeNoteChannel - 1), mpeNote, noteVelocity);    // note on
+  sendMidi(144 + (mpeNoteChannel - 1), mpeNote, velocity);        // note on
   mpeNoteOn = true;
   noteSounding = mpeNote;
+  noteSoundingVelocity = velocity;
   if (debugSerial) {
     Serial.print("note on: ");
     Serial.println(mpeNote);
@@ -120,13 +107,13 @@ void mpeEndNote(uint8_t velocity) {
 // ---- the four functions of the mode (see modes.h) -------------------------------------------
 
 void mpeBreath() {
+  uint8_t velocity;
   if (!mpeNoteOn) {
-    if (noteStartsNow()) {
-      mpeStartNote();
+    if (noteStartsNow(velocity)) {
+      mpeStartNote(velocity);
     }
     return;
   }
-  uint8_t velocity;
   if (noteEndsNow(velocity)) {
     mpeEndNote(velocity);
     return;
@@ -151,7 +138,8 @@ void mpeSilence() {
 void mpeReset() {
   mpeNoteOn = false;
   noteSounding = -1;
-  mpePressureSent = MPE_NOT_SENT;
-  mpeSlideSent = MPE_NOT_SENT;
-  mpeBendSent = MPE_NOT_SENT;
+  noteForget();
+  mpePressureSent = CC_NOT_SENT;
+  mpeSlideSent = CC_NOT_SENT;
+  mpeBendSent = CC_NOT_SENT;
 }

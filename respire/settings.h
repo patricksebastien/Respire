@@ -25,8 +25,12 @@ const Setting settings[] = {
   {"note_low",      SETTING_BYTE,  &noteLow,         0,         127},
   {"note_high",     SETTING_BYTE,  &noteHigh,        0,         127},
   {"note_scale",    SETTING_BYTE,  &noteScale,       0,         noteScaleCount - 1},
+  {"note_vel_blow", SETTING_BYTE,  &noteVelocityFromBlow, 0,    1},
+  {"note_attack_ms", SETTING_BYTE, &noteAttackTime,  0,         100},
   {"note_velocity", SETTING_BYTE,  &noteVelocity,    1,         127},
   {"note_end",      SETTING_BYTE,  &noteEnd,         0,         1},
+  // MIDI notes mode (mode_notes.h)
+  {"note_aftertouch", SETTING_BYTE, &notesAftertouch, 0,        1},
   // MPE mode (mode_mpe.h)
   {"mpe_channel",   SETTING_BYTE,  &mpeChannel,      1,         16},
   {"mpe_bend_range", SETTING_BYTE, &mpeBendRange,    0,         96},

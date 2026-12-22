@@ -134,8 +134,20 @@ button:disabled { opacity: .5; }
       </select>
     </div>
     <div class="field">
-      <label for="note_velocity">Velocity of the notes<small>The same for every note: how loud it is follows the blow.</small></label>
+      <label for="note_vel_blow">Velocity follows the blow<small>A blow that starts hard gives a note a high velocity, a gentle one a low velocity. The line under the bars above shows the velocity of the note that is sounding.</small></label>
+      <input id="note_vel_blow" name="note_vel_blow" type="checkbox">
+    </div>
+    <div class="field">
+      <label for="note_attack_ms">Blow measured for, in milliseconds<small>Only when the velocity follows the blow. The start of a blow is watched this long, and the note starts after it. Longer: soft and hard starts are told apart better, but every note comes that much later.</small></label>
+      <input id="note_attack_ms" name="note_attack_ms" type="number" min="0" max="100">
+    </div>
+    <div class="field">
+      <label for="note_velocity">Fixed velocity<small>The velocity of every note while it does not follow the blow.</small></label>
       <input id="note_velocity" name="note_velocity" type="number" min="1" max="127">
+    </div>
+    <div class="field" data-mode="2">
+      <label for="note_aftertouch">Blow also as aftertouch<small>While a note sounds, how hard you blow is sent as channel aftertouch too, beside the blow controller. For instruments that follow aftertouch. To change how loud a note is while it sounds on almost any instrument, set the CC number of blow to 11 (expression) in the MIDI part below.</small></label>
+      <input id="note_aftertouch" name="note_aftertouch" type="checkbox">
     </div>
     <div class="field" data-mode="1">
       <label for="mpe_bend_range">Pitch bend range, in semitones<small>Moving tilt A while a note sounds slides its pitch. For the slide to land on the right notes, this has to be the pitch bend range of the instrument that plays them: 48 unless it was changed there. 0: tilt A does not bend the pitch.</small></label>
@@ -474,7 +486,7 @@ function aboutTilt(name, set, usable, arc, split, rest) {
 const aboutModes = [
   'Blow, suck and the two tilts are each sent as a MIDI controller. This is how Respire always worked.',
   'For instruments that know MPE. Blowing plays a note. Tilt A chooses the note and then bends it, how hard you blow is its pressure, and tilt B its slide (CC 74). The controllers are not sent.',
-  'For any instrument. Blowing plays a note, chosen with tilt A: move it to another note while blowing and that note plays. The controllers are sent as in the classic mode, so the sound can follow the blow controller (CC 2, breath).',
+  'For any instrument. Blowing plays a note, chosen with tilt A: move it to another note while blowing and that note plays. While it sounds, the blow goes on shaping it: as the blow controller (CC 2, breath) and as aftertouch. The other controllers are sent as in the classic mode.',
 ];
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -509,9 +521,9 @@ function show(s) {
   $('rest_low').textContent = s.restLow.toFixed(2);
   $('rest_high').textContent = s.restHigh.toFixed(2);
   $('tilt_now').textContent = tiltModes[s.tiltsUsed] || '-';
-  // a mode that plays notes: the one sounding now, as "C4 (60)"
+  // a mode that plays notes: the one sounding now, as "Note C4 (60), velocity 90."
   let note = '';
-  if (s.mode !== 0) note = s.note < 0 ? 'No note.' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + ').';
+  if (s.mode !== 0) note = s.note < 0 ? 'No note.' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + '), velocity ' + s.velocity + '.';
   $('note_now').textContent = note;
   $('rate').textContent = s.rate > 0 ? s.rate + ' breath readings per second.' : '';
   $('peak_blow').textContent = s.peakBlow > s.restHigh ? s.peakBlow.toFixed(2) : '-';

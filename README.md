@@ -124,9 +124,14 @@ In both modes that play notes, the notes lie along tilt A: the lowest note at it
 position, the highest at its highest, and between them the notes of a scale that starts on the
 lowest note. When you start blowing, the note nearest to where tilt A is starts.
 
-- The lowest and highest note, the scale (every semitone, major, minor, or their five note
-  versions) and the velocity of the notes are in the settings page. Fewer notes between the two
-  ends are easier to hit.
+- The lowest and highest note and the scale (every semitone, major, minor, or their five note
+  versions) are in the settings page. Fewer notes between the two ends are easier to hit.
+- The velocity of a note is how hard its blow starts. The first reading of any blow is a small
+  one, so the start of the blow is watched for a moment, 20 ms unless you change it, and the
+  note then starts with the highest value reached as its velocity. Watching longer tells soft
+  and hard starts apart better, but every note comes that much later. The page shows the
+  velocity of the note that is sounding, which helps to find a good time. You can also switch
+  this off: every note then starts at once, with a fixed velocity.
 - A note ends when you stop blowing. Or, if you choose so, only with a suck: until then the note
   stays, and blowing again shapes the same note.
 - Set the two positions of tilt A (see [Tilt](#tilt)). Without them every note is the lowest note.
@@ -165,13 +170,17 @@ For instruments that do not know MPE. It is the classic mode with notes added:
 |---|---|---|
 | Start blowing | A note starts, see [Choosing a note](#choosing-a-note) | Note on |
 | Blow, suck | Their controllers, as in the classic mode. The blow controller is CC 2, breath, unless you changed it: what wind sounds listen to for how loud they are | Control change |
-| Tilt A | Moving it to another note while blowing plays that note, tied to the one before: the new note starts before the old one ends | Note on, note off |
+| Blow, while a note sounds | Also the aftertouch of the note, unless you switch that off | Channel aftertouch |
+| Tilt A | Moving it to another note while blowing plays that note, tied to the one before: the new note starts before the old one ends. Its velocity is how hard you are blowing at that moment | Note on, note off |
 | Tilt A, tilt B | Their controllers as in the classic mode, while switched on with double taps | Control change |
 | Stop blowing | The note ends | Note off |
 
 - The notes are on the MIDI channel of the controllers.
-- The sound has to follow the blow controller for the breath to shape it. One that does not
-  plays every note at the same level: the velocity set in the page.
+- Velocity only says how a note starts. While it sounds, the blow goes on shaping it in two
+  ways: as the blow controller and as aftertouch. What that does is up to the instrument: many
+  follow aftertouch, wind sounds follow CC 2 (breath). To change how loud a note is while it
+  sounds on almost any instrument, set the CC number of blow to 11 (expression) in the settings
+  page.
 - Tilt A has to be clearly nearer to the next note before that note plays, so a tilt held at the
   border between two notes does not flutter between them.
 - CC numbers, fine steps, the tilt mode and MIDI learn work as in the classic mode.
@@ -275,7 +284,7 @@ if the board can measure it) and changes these without uploading:
 
 | Part | What can be set |
 |---|---|
-| Playing mode | Classic, MPE notes or MIDI notes (see [Playing modes](#playing-modes)). For the two that play notes: the lowest and highest note, the scale, when a note ends and the velocity of the notes. For MPE also the pitch bend range and the channel of the notes |
+| Playing mode | Classic, MPE notes or MIDI notes (see [Playing modes](#playing-modes)). For the two that play notes: the lowest and highest note, the scale, when a note ends, and whether the velocity follows the blow (and for how long the blow is measured) or is fixed. For MIDI notes also whether blow is sent as aftertouch. For MPE also the pitch bend range and the channel of the notes |
 | Breath | Measure the rest pressure again. The dead band around rest. The pressure that gives the highest blow value, and the one for suck: blow as hard as you will when playing, then press **Use the strongest blow so far**. The response curves of blow and suck |
 | Tilt | The tilt mode after power-up. For tilt A and for tilt B: its two positions, the ones that give 0 and 127 (hold the device at one end of the movement and press **Use where it is now**), its response curve, whether it is split in two, and its rest position (see [Tilt](#tilt)) |
 | Smoothing | The filter on or off, its two values, and the step hysteresis |

@@ -4,12 +4,21 @@
 // The notes lie along tilt A: the lowest note at its lowest position, the highest note at its
 // highest, and between them the notes of a scale that starts on the lowest note. Blowing starts
 // the note nearest to where tilt A is. Without positions for tilt A that is always the lowest note.
+//
+// The velocity of a note is how hard its blow starts. When blowing begins, the first reading is
+// always a small one, whatever comes after it. So the blow is watched for a moment
+// (noteAttackTime) before the note starts, and the highest value in that time is the velocity:
+// a blow that starts hard has got far by then, a gentle one has not. The price is that every
+// note starts that moment later. With noteVelocityFromBlow off, a note starts with the first
+// reading and a fixed velocity.
 
 // ---- settings: defaults here, the settings page can change them ---------------------------
 uint8_t noteLow = 48;             // (*) the note at the lowest position of tilt A (60 is middle C)
 uint8_t noteHigh = 72;            // (*) ... and at its highest position
 uint8_t noteScale = 3;            // (*) which notes in between can be played: see noteScales
-uint8_t noteVelocity = 127;       // (*) velocity of every note on. How loud is up to the breath
+uint8_t noteVelocityFromBlow = 1; // (*) 1: the velocity of a note is how hard its blow starts. 0: always noteVelocity
+uint8_t noteAttackTime = 20;      // (*) ms the start of a blow is watched for its velocity. The note starts after it
+uint8_t noteVelocity = 127;       // (*) the velocity of every note while it does not follow the blow
 uint8_t noteEnd = 0;              // (*) 0: a note ends when blowing stops. 1: with a suck
 
 // The notes of each scale, as semitones above the lowest note: '1' is in the scale.
@@ -29,6 +38,30 @@ const uint8_t noteReleaseVelocity = 64;   // velocity of a note off when blowing
 
 // The MIDI note that is sounding right now, for the settings page. -1: none
 int16_t noteSounding = -1;
+uint8_t noteSoundingVelocity = 0; // ... and the velocity it started with
+
+// The start of a blow being watched for its velocity
+bool noteAttack = false;
+unsigned long noteAttackSince = 0;            // millis() when it began
+float noteAttackPeak = 0;                     // the highest blow value since, 0..127
+
+// A blow value (0.0 .. 127.0) as a velocity. Never 0: a note on with velocity 0 is a note off.
+uint8_t noteVelocityOf(float blow) {
+  if (blow < 1) return 1;
+  if (blow > 127) return 127;
+  return (uint8_t)(blow + 0.5f);
+}
+
+// The velocity for a note that starts in the middle of a blow (see mode_notes.h): how hard the
+// blow is right now
+uint8_t noteVelocityNow() {
+  return noteVelocityFromBlow ? noteVelocityOf(blowOut) : noteVelocity;
+}
+
+// Forget a blow that was being watched. For a mode's reset().
+void noteForget() {
+  noteAttack = false;
+}
 
 uint8_t noteLowest() {
   return (noteLow < noteHigh) ? noteLow : noteHigh;
@@ -68,9 +101,47 @@ uint8_t noteNearest(float pitch) {
   return nearest;
 }
 
-// Is the breath starting a note? (Only while something may be sent: see modeMaySend.)
-bool noteStartsNow() {
-  return blowOut >= noteStartLevel && modeMaySend();
+// A value of 0.0 .. 127.0 as the step to send (for aftertouch, say), or false when it is not
+// worth sending: it is the step last sent, or so close to it that it would flicker (see
+// sendCCIfChanged in respire_util.h). lastSent is CC_NOT_SENT when nothing was sent yet.
+bool noteStepToSend(float value, uint16_t lastSent, uint8_t &step) {
+  if (value < 0) value = 0;
+  if (value > 127) value = 127;
+  step = (uint8_t)(value + 0.5f);
+  if (step == lastSent) return false;
+  if (lastSent != CC_NOT_SENT && step != 0 && step != 127 &&
+      fabsf(value - lastSent) < 0.5f + sendHysteresis) {
+    return false;
+  }
+  return true;
+}
+
+// Is the breath starting a note? Call with every breath reading while no note sounds. When it
+// says yes, velocity is the one for the note on. (Nothing starts while nothing may be sent: see
+// modeMaySend.)
+bool noteStartsNow(uint8_t &velocity) {
+  if (blowOut < noteStartLevel || !modeMaySend()) {
+    noteAttack = false;                       // a puff that was over before its note started
+    return false;
+  }
+  if (!noteVelocityFromBlow) {
+    velocity = noteVelocity;
+    return true;
+  }
+  if (!noteAttack) {
+    noteAttack = true;
+    noteAttackSince = millis();
+    noteAttackPeak = 0;
+  }
+  if (blowOut > noteAttackPeak) {
+    noteAttackPeak = blowOut;
+  }
+  if (millis() - noteAttackSince < noteAttackTime) {
+    return false;                             // still watching
+  }
+  noteAttack = false;
+  velocity = noteVelocityOf(noteAttackPeak);
+  return true;
 }
 
 // Is the breath ending the note that sounds? If so, velocity is the one for its note off.
