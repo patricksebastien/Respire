@@ -66,6 +66,11 @@ button { font: inherit; padding: 7px 12px; color: inherit; background: var(--bg)
 button:disabled { opacity: .5; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px;
            border-top: 1px solid var(--line); }
+.modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px 0 2px; }
+@media (min-width: 520px) { .modes { grid-template-columns: repeat(4, 1fr); } }
+.modes button { padding: 9px 6px; }
+.modes button.on { font-weight: 600; color: var(--on-accent); background: var(--accent);
+                   border-color: var(--accent); }
 #savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px;
            background: var(--card); border-top: 1px solid var(--line); }
 #savebar div { max-width: 560px; margin: 0 auto; display: flex; gap: 12px; align-items: center;
@@ -96,15 +101,20 @@ button:disabled { opacity: .5; }
 
 <section>
   <h2>Playing mode</h2>
-  <div class="field">
-    <label for="play_mode">What breath and tilt do</label>
-    <select id="play_mode" name="play_mode">
-      <option value="0">Classic: controllers</option>
-      <option value="1">MPE notes</option>
-      <option value="2">MIDI notes</option>
-      <option value="3">Arpeggio</option>
-    </select>
+  <p class="note">What breath and tilt do. Choose one, then press Save.</p>
+  <div class="modes">
+    <button type="button" data-choose="0">Classic</button>
+    <button type="button" data-choose="1">MPE notes</button>
+    <button type="button" data-choose="2">MIDI notes</button>
+    <button type="button" data-choose="3">Arpeggio</button>
   </div>
+  <!-- the setting itself: the buttons above choose in this list, which is not shown -->
+  <select id="play_mode" name="play_mode" hidden>
+    <option value="0">Classic</option>
+    <option value="1">MPE notes</option>
+    <option value="2">MIDI notes</option>
+    <option value="3">Arpeggio</option>
+  </select>
   <p class="note" id="about_mode"></p>
   <div data-mode="3">
     <div class="field">
@@ -529,11 +539,19 @@ const aboutModes = [
 ];
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-// The settings that belong to some playing modes are only shown while one of those modes is
-// chosen in the list (data-mode says which, as "1 2"). They are saved all the same.
+// The playing mode is chosen with a row of buttons. The settings that belong to some modes are
+// only shown while one of those modes is chosen (data-mode says which, as "1 2"). They are
+// saved all the same.
+let modeInUse = -1;               // the mode the device is in, once it has said so
 function showMode() {
   const mode = $('play_mode').value;
-  $('about_mode').textContent = (aboutModes[mode] || '') + ' Saving switches to it.';
+  let about = aboutModes[mode] || '';
+  if (modeInUse >= 0 && String(modeInUse) !== mode) about += ' Not in use yet: press Save to switch to it.';
+  $('about_mode').textContent = about;
+  for (const button of document.querySelectorAll('[data-choose]')) {
+    button.classList.toggle('on', button.dataset.choose === mode);
+    button.setAttribute('aria-pressed', button.dataset.choose === mode);
+  }
   for (const part of document.querySelectorAll('[data-mode]')) {
     part.hidden = !part.dataset.mode.split(' ').includes(mode);
   }
@@ -561,6 +579,10 @@ function show(s) {
   $('rest_high').textContent = s.restHigh.toFixed(2);
   $('tilt_now').textContent = tiltModes[s.tiltsUsed] || '-';
   // a mode that plays notes: the one sounding now, as "Note C4 (60), velocity 90."
+  if (s.mode !== modeInUse) {
+    modeInUse = s.mode;
+    showMode();
+  }
   let note = '';
   if (s.mode !== 0) note = s.note < 0 ? 'No note.' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + '), velocity ' + s.velocity + '.';
   $('note_now').textContent = note;
@@ -617,6 +639,13 @@ for (const field of fields) {
     if (field.type === 'range') drawCurve(field);
     if (field.id === 'play_mode') showMode();
     say('Changed, not saved yet.');
+  });
+}
+
+for (const button of document.querySelectorAll('[data-choose]')) {
+  button.addEventListener('click', () => {
+    $('play_mode').value = button.dataset.choose;
+    $('play_mode').dispatchEvent(new Event('input'));
   });
 }
 

@@ -110,7 +110,9 @@ that sends it alone: a sweep from 0 to 127 and back, with nobody blowing or tilt
 
 ## Playing modes
 
-What breath and tilt are turned into is the playing mode, chosen at the top of the settings page.
+What breath and tilt are turned into is the playing mode. It is chosen with the four buttons of
+"Playing mode" in the settings page: press one, and its settings appear under the buttons; press
+**Save** to switch to it.
 
 | Mode | What it does | For |
 |---|---|---|
@@ -217,8 +219,8 @@ settings page.
 A mode is one file, `mode_name.h`, with five functions: what to do with a new breath reading,
 with a new tilt value, how to end what is sounding, how to forget what was sent, and what to do
 by the clock on every pass of `loop()` (nothing, for most). `modes.h`
-explains them and holds the table of modes; a new mode gets a line there and an entry in the list
-of the settings page. The sensors, the smoothing and the settings page are shared by all modes,
+explains them and holds the table of modes; a new mode gets a line there and a button in the
+settings page. The sensors, the smoothing and the settings page are shared by all modes,
 and `notes.h` has what the modes that play notes share: how a note is chosen, and when it ends.
 
 ## Taps

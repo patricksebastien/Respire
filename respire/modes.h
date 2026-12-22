@@ -26,7 +26,7 @@
 //   1. write its functions in a file of its own (mode_name.h), included above the table
 //   2. add its line to the table. Its place in the table is its number, so add at the end:
 //      the numbers of the others are remembered in the preferences
-//   3. add it to the mode list in the settings page (web_page.h)
+//   3. add its button, and its line in the list under the buttons, to the settings page (web_page.h)
 //   4. any settings of its own go in settings.h, like all others
 //
 // What a mode has to look after itself:
