@@ -52,15 +52,14 @@ bool learnAsked = false;                      // loop() has started the sweep th
 // Settings were changed: let them take effect.
 void applySettings() {
   applyRestBand();
-  // a new CC number or channel has not heard the current values yet
-  lastBlowSent = CC_NOT_SENT;
-  lastSuckSent = CC_NOT_SENT;
   for (Tilt &tilt : tilts) {
     tilt.prepare();                             // its positions may be gone ("defaults")
-    tilt.lastSent = CC_NOT_SENT;
-    tilt.lastSentLow = CC_NOT_SENT;
     tilt.smooth.reset();                        // split or not: its value may mean something else now
   }
+  // what is sounding was started with the earlier settings, and a new CC number or channel has
+  // not heard the current values yet. (Another playing mode is gone over to in modeFollow().)
+  modeSilence();
+  modeReset();
   // only when this setting itself changed: otherwise the mode chosen with double taps stays
   if (tiltModeAtStart != tiltModeApplied) {
     tiltModeApplied = tiltModeAtStart;

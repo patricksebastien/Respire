@@ -9,6 +9,7 @@
 //   respire_util.h   smoothing filter, scaling, sending one MIDI control change
 //   accel.h          tilt and taps (ADXL345)
 //   blowsuck.h       blow and suck (XGZP6897D pressure sensor)
+//   modes.h          playing modes: what breath and tilt are turned into
 //   visualizer.h     live data for the visualizer app on a computer (tools/visualizer)
 //   battery.h        battery level, on boards that bring the battery to an analog pin
 //   settings.h       which settings can be changed without uploading, and how they are remembered
@@ -97,6 +98,7 @@ volatile uint16_t bridgeLocatedPort = 0;
 #include "respire_util.h"
 #include "accel.h"
 #include "blowsuck.h"
+#include "modes.h"
 #include "visualizer.h"
 #include "battery.h"
 #include "settings.h"
@@ -136,6 +138,7 @@ void setup() {
   // what was changed in the settings page earlier (settings.h). Before the sensors are set up:
   // the dead band is used when the rest pressure is measured
   settingsLoad();
+  modeSetup();
   printMidiSettings();
   tiltMode = tiltModeAtStart;
   tiltModeApplied = tiltModeAtStart;
@@ -239,6 +242,7 @@ void loop() {
   if (useWebInterface) {
     webRequests();
   }
+  modeFollow();
   if (!wifiConnected) {
     return;
   }
@@ -431,12 +435,7 @@ void useBridge() {
   bridgePort = bridgeLocatedPort;
   oscUdp.setDestination(bridgeIp, bridgePort);
   // the bridge at this address has not heard the current values yet
-  lastBlowSent = CC_NOT_SENT;
-  lastSuckSent = CC_NOT_SENT;
-  for (Tilt &tilt : tilts) {
-    tilt.lastSent = CC_NOT_SENT;
-    tilt.lastSentLow = CC_NOT_SENT;
-  }
+  modeReset();
   bridgeFound = true;               // sending starts here (see sendCCIfChanged)
   bridgeLocated = false;            // the task may search again
   if (debugSerial) {

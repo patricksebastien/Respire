@@ -147,6 +147,7 @@ What is where:
 | `respire/blowsuck.h` | Blow and suck: the pressure sensor |
 | `respire/accel.h` | Tilt and taps: the accelerometer |
 | `respire/respire_util.h` | Smoothing filter, scaling, sending one MIDI control change |
+| `respire/modes.h` | Playing modes: what breath and tilt are turned into. One so far: MIDI controllers |
 | `respire/battery.h` | Battery level, on boards that bring the battery to an analog pin |
 | `respire/settings.h` | Which settings the settings page can change, and how they are remembered |
 | `respire/hardware_check.h` | A look at the board, at `http://respire.local/hardware`: what is on its analog pins and on the I2C bus |

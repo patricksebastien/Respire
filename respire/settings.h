@@ -1,7 +1,7 @@
 // Settings that the settings page (web.h) can change, and that are remembered.
 //
 // Each one is an ordinary variable of the sketch. It is declared where it always was
-// (respire.ino, blowsuck.h, accel.h, respire_util.h, battery.h), and the value written there is its
+// (respire.ino, blowsuck.h, accel.h, respire_util.h, modes.h, battery.h), and the value written there is its
 // default. The table below only says which variables the page may change, and within which
 // limits. To add one: add a line here and a field with the same name in web_page.h.
 //
@@ -19,6 +19,8 @@ struct Setting {
 };
 
 const Setting settings[] = {
+  // playing mode: its number in the table of modes.h
+  {"play_mode",     SETTING_BYTE,  &playMode,        0,         playModeCount - 1},
   // MIDI
   {"cc_blow",       SETTING_BYTE,  &ccBlow,          0,         127},
   {"cc_suck",       SETTING_BYTE,  &ccSuck,          0,         127},

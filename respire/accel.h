@@ -308,9 +308,10 @@ void readAccelerometer() {
   double xyz[3];                    // acceleration in g
   tapEvents = 0;
 
-  // The acceleration is only read while a tilt mode is on, or while the visualizer or the
-  // settings page is watching, to keep the I2C bus free for breath.
-  if (tiltMode != 0 || vizActive || webWatching || tiltTake == TILT_TAKE_RUNNING) {
+  // The acceleration is only read while a tilt mode is on, while the playing mode uses the
+  // tilts anyway, or while the visualizer or the settings page is watching, to keep the I2C bus
+  // free for breath.
+  if (tiltMode != 0 || modeNeedsTilt() || vizActive || webWatching || tiltTake == TILT_TAKE_RUNNING) {
     adxl.getAcceleration(xyz);
     accelG[0] = xyz[0];
     accelG[1] = xyz[1];
@@ -324,7 +325,6 @@ void readAccelerometer() {
     float dtMs = (nowUs - lastTiltFilter) / 1000.0f;
     lastTiltFilter = nowUs;
 
-    // tiltMode: 0 no tilt, 1 A, 2 B, 3 A and B. So bit 0 is A and bit 1 is B.
     for (uint8_t i = 0; i < 2; i++) {
       Tilt &tilt = tilts[i];
       float value;
@@ -335,18 +335,7 @@ void readAccelerometer() {
         value = tilt.smooth.update(value, dtMs, filterMinCutoff, filterBeta);
       }
       tilt.out = value;
-      if (!(tiltMode & (1 << i))) {
-        continue;
-      }
-      // a split tilt sends its two sides: the one the device is not on gets 0
-      bool sent = sendCCIfChanged(tilt.cc, (value > 0) ? value : 0, tilt.lastSent);
-      if (tilt.split && sendCCIfChanged(tilt.ccLow, (value < 0) ? -value : 0, tilt.lastSentLow)) {
-        sent = true;
-      }
-      if (sent && debugSerial) {
-        Serial.print(i == 0 ? "tilt A: " : "tilt B: ");
-        Serial.println(value);
-      }
+      modeTilt(i);                  // the playing mode (modes.h) sends what it makes of it
     }
   }
 

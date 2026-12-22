@@ -1,5 +1,5 @@
-// Small helpers shared by accel.h and blowsuck.h: the smoothing filter, scaling to the MIDI
-// range, the response curve, and sending one MIDI control change.
+// Small helpers shared by accel.h, blowsuck.h and modes.h: the smoothing filter, scaling to the
+// MIDI range, the response curve, and sending one MIDI control change.
 // Included from respire.ino after the globals it uses (oscUdp, bridgeFound, sendSensorData,
 // sendHysteresis, useFineSteps).
 
@@ -23,6 +23,12 @@ bool vizActive = false;
 
 // true while the settings page (web.h) is open in a browser: it shows live values too
 volatile bool webWatching = false;
+
+// The sensors only measure. What is made of a new reading is up to the playing mode: these are
+// in modes.h, further down in the sketch, and the sensors call them when they have one.
+void modeBreath();                // blowOut, suckOut and breathState are new
+void modeTilt(uint8_t which);     // tilts[which].out is new: 0 is tilt A, 1 is tilt B
+bool modeNeedsTilt();             // the mode uses the tilts whatever the tilt mode
 
 // Smoothing with the "One Euro" filter (Casiez, Roussel, Vogel, 2012), made for noisy live input.
 // It is a low-pass filter whose strength follows how fast the value is moving:

@@ -400,8 +400,8 @@ float smoothBreath(Smoother &filter, float target, float dtMs) {
   return filter.update(target, dtMs, filterMinCutoff, filterBeta);
 }
 
-// Call on every pass of loop(). Sends blow / suck when a new reading changes them.
-// Returns true when there was a new reading.
+// Call on every pass of loop(). A new reading is handed to the playing mode (modes.h), which
+// sends what it makes of it. Returns true when there was a new reading.
 bool readBreath() {
   float p;
   PressureResult result = pollPressure(p);
@@ -427,15 +427,6 @@ bool readBreath() {
   }
   blowOut = blow;
   suckOut = suck;
-
-  // (the values printed are in steps: 0..127, or 0..16383 with fine steps)
-  if (sendCCIfChanged(ccBlow, blow, lastBlowSent) && debugSerial) {
-    Serial.print("blowValue : ");
-    Serial.println(lastBlowSent);
-  }
-  if (sendCCIfChanged(ccSuck, suck, lastSuckSent) && debugSerial) {
-    Serial.print("suckValue : ");
-    Serial.println(lastSuckSent);
-  }
+  modeBreath();
   return true;
 }
