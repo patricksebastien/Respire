@@ -6,9 +6,11 @@
 //                   (mode_controller.h)
 //   1  MPE          blowing plays a note, tilt chooses, bends and shapes it (mode_mpe.h)
 //   2  MIDI notes   the controllers, plus notes any instrument can play (mode_notes.h)
-// The two that play notes share how a note is chosen: notes.h.
+//   3  arpeggio     the controllers, plus the notes of a chord one after the other, in time
+//                   (mode_arp.h)
+// Those that play notes share how a note is chosen: notes.h.
 //
-// A mode is four functions and a line in the table at the end of this file. loop() is in one
+// A mode is five functions and a line in the table at the end of this file. loop() is in one
 // mode at a time (modeActive), and only that mode's functions are called:
 //   breath()   a new breath reading is in: blowOut and suckOut (0..127), breathState
 //   tilt(n)    a new value of tilt A (n = 0) or tilt B (n = 1) is in: tilts[n].out
@@ -17,9 +19,11 @@
 //   reset()    forget what was sent: whoever listens has not heard it. Called when the mode takes
 //              over, when TouchOSC Bridge is found (again), and after silence() when the settings
 //              changed
+//   tick()     every pass of loop(), for what goes by the clock and not by the sensors (the
+//              notes of an arpeggio). modeNoTick for a mode that has nothing of the kind
 //
 // To add a mode:
-//   1. write its four functions in a file of its own (mode_name.h), included above the table
+//   1. write its functions in a file of its own (mode_name.h), included above the table
 //   2. add its line to the table. Its place in the table is its number, so add at the end:
 //      the numbers of the others are remembered in the preferences
 //   3. add it to the mode list in the settings page (web_page.h)
@@ -43,6 +47,7 @@ struct PlayMode {
   void (*tilt)(uint8_t which);
   void (*silence)();
   void (*reset)();
+  void (*tick)();
 };
 
 uint8_t playMode = 0;             // (*) the mode asked for: its number in the table below
@@ -61,13 +66,19 @@ bool modeMaySend() {
 #include "mode_controller.h"
 #include "mode_mpe.h"
 #include "mode_notes.h"
+#include "mode_arp.h"
+
+// for a mode that does nothing by the clock
+void modeNoTick() {
+}
 
 // ---- the modes, by number -----------------------------------------------------------------
 
 const PlayMode playModes[] = {
-  {"controller", 0, true,  controllerBreath, controllerTilt, controllerSilence, controllerReset},
-  {"MPE",        3, false, mpeBreath,        mpeTilt,        mpeSilence,        mpeReset},
-  {"MIDI notes", 1, true,  notesBreath,      notesTilt,      notesSilence,      notesReset},
+  {"controller", 0, true,  controllerBreath, controllerTilt, controllerSilence, controllerReset, modeNoTick},
+  {"MPE",        3, false, mpeBreath,        mpeTilt,        mpeSilence,        mpeReset,        modeNoTick},
+  {"MIDI notes", 1, true,  notesBreath,      notesTilt,      notesSilence,      notesReset,      modeNoTick},
+  {"arpeggio",   1, true,  arpBreath,        arpTilt,        arpSilence,        arpReset,        arpTick},
 };
 const uint8_t playModeCount = sizeof(playModes) / sizeof(playModes[0]);
 
@@ -93,6 +104,11 @@ bool modeFollowsTiltMode() {
 // Which tilts are in use right now: bit 0 is A, bit 1 is B (like tiltMode)
 uint8_t modeTiltsUsed() {
   return playModes[modeActive].tiltsAlways | (modeFollowsTiltMode() ? tiltMode : 0);
+}
+
+// Every pass of loop(), for what the mode does by the clock
+void modeTick() {
+  playModes[modeActive].tick();
 }
 
 void modeSilence() {

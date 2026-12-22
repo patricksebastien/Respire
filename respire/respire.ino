@@ -260,6 +260,9 @@ void loop() {
     useBridge();
   }
 
+  // what the playing mode does by the clock: the next note of an arpeggio
+  modeTick();
+
   // breath: as fast as the sensor delivers readings
   bool newBreath = false;
   bool newAccel = false;

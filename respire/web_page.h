@@ -102,12 +102,50 @@ button:disabled { opacity: .5; }
       <option value="0">Classic: controllers</option>
       <option value="1">MPE notes</option>
       <option value="2">MIDI notes</option>
+      <option value="3">Arpeggio</option>
     </select>
   </div>
   <p class="note" id="about_mode"></p>
-  <div data-mode="1 2">
+  <div data-mode="3">
+    <div class="field">
+      <label for="arp_bpm">Tempo, in beats a minute<small>20 to 300. This is Respire's own clock: nothing keeps it in step with another program, so type the same tempo there.</small></label>
+      <input id="arp_bpm" name="arp_bpm" type="number" step="any" min="20" max="300">
+    </div>
+    <div class="field">
+      <label for="arp_rate">Notes to the beat</label>
+      <select id="arp_rate" name="arp_rate">
+        <option value="1">1: quarter notes</option>
+        <option value="2">2: eighth notes</option>
+        <option value="3">3: triplets</option>
+        <option value="4">4: sixteenth notes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="arp_pattern">Order of the notes</label>
+      <select id="arp_pattern" name="arp_pattern">
+        <option value="0">Up</option>
+        <option value="1">Down</option>
+        <option value="2">Up and down</option>
+        <option value="3">Any</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="arp_notes">Notes in the chord<small>1 to 8. With 1 the same note repeats.</small></label>
+      <input id="arp_notes" name="arp_notes" type="number" min="1" max="8">
+    </div>
+    <div class="field">
+      <label for="arp_step">Notes of the scale between them<small>2 takes every other note of the scale: with major or minor that is a chord, and which chord follows the scale as tilt A moves. 1 gives a run of neighbouring notes.</small></label>
+      <input id="arp_step" name="arp_step" type="number" min="1" max="7">
+    </div>
+    <div class="field">
+      <label for="arp_gate">Length of each note, in percent<small>Of the time to the next note. 100: each note lasts until the next one starts.</small></label>
+      <input id="arp_gate" name="arp_gate" type="number" min="5" max="100">
+    </div>
+  </div>
+  <div data-mode="1 2 3">
     <p class="note" data-mode="1">Set what receives the notes to MPE. Both tilts are used, whatever the tilt mode: set the positions of tilt A to choose notes and bend them, and those of tilt B for slide. The breath, tilt and smoothing settings below apply as usual.</p>
     <p class="note" data-mode="2">The notes are on the MIDI channel of the controllers. Set the positions of tilt A to choose notes: it is used for that whatever the tilt mode. Everything below applies as in the classic mode.</p>
+    <p class="note" data-mode="3">The chord is built on the note that tilt A chooses, from these notes. They are on the MIDI channel of the controllers, and everything below applies as in the classic mode.</p>
     <div class="field">
       <label for="note_low">Lowest note<small>The note at the lowest position of tilt A, as a MIDI note number: 48 is C3, 60 is C4 (middle C), 72 is C5. The scale starts on this note.</small></label>
       <input id="note_low" name="note_low" type="number" min="0" max="127">
@@ -127,7 +165,7 @@ button:disabled { opacity: .5; }
       </select>
     </div>
     <div class="field">
-      <label for="note_end">A note ends<small>With a suck: the note stays when blowing stops, until you suck.</small></label>
+      <label for="note_end">A note ends<small>With a suck: the note, or the arpeggio, goes on when blowing stops, until you suck.</small></label>
       <select id="note_end" name="note_end">
         <option value="0">When blowing stops</option>
         <option value="1">With a suck</option>
@@ -145,7 +183,7 @@ button:disabled { opacity: .5; }
       <label for="note_velocity">Fixed velocity<small>The velocity of every note while it does not follow the blow.</small></label>
       <input id="note_velocity" name="note_velocity" type="number" min="1" max="127">
     </div>
-    <div class="field" data-mode="2">
+    <div class="field" data-mode="2 3">
       <label for="note_aftertouch">Blow also as aftertouch<small>While a note sounds, how hard you blow is sent as channel aftertouch too, beside the blow controller. For instruments that follow aftertouch. To change how loud a note is while it sounds on almost any instrument, set the CC number of blow to 11 (expression) in the MIDI part below.</small></label>
       <input id="note_aftertouch" name="note_aftertouch" type="checkbox">
     </div>
@@ -194,7 +232,7 @@ button:disabled { opacity: .5; }
 
 <section>
   <h2>Tilt</h2>
-  <div class="field" data-mode="0 2">
+  <div class="field" data-mode="0 2 3">
     <label for="tilt_mode">Tilt after power-up<small>Saving a change also switches to it now. A double tap still steps through the modes.</small></label>
     <select id="tilt_mode" name="tilt_mode">
       <option value="0">Off</option>
@@ -272,10 +310,10 @@ button:disabled { opacity: .5; }
   </div>
 </section>
 
-<section data-mode="0 2">
+<section data-mode="0 2 3">
   <h2>MIDI</h2>
   <div class="field">
-    <label for="midi_channel">Channel<small>1 to 16, for all controllers. The notes of the MIDI notes mode are on it too.</small></label>
+    <label for="midi_channel">Channel<small>1 to 16, for all controllers. The notes of the MIDI notes and arpeggio modes are on it too.</small></label>
     <input id="midi_channel" name="midi_channel" type="number" min="1" max="16">
   </div>
   <div class="field">
@@ -487,6 +525,7 @@ const aboutModes = [
   'Blow, suck and the two tilts are each sent as a MIDI controller. This is how Respire always worked.',
   'For instruments that know MPE. Blowing plays a note. Tilt A chooses the note and then bends it, how hard you blow is its pressure, and tilt B its slide (CC 74). The controllers are not sent.',
   'For any instrument. Blowing plays a note, chosen with tilt A: move it to another note while blowing and that note plays. While it sounds, the blow goes on shaping it: as the blow controller (CC 2, breath) and as aftertouch. The other controllers are sent as in the classic mode.',
+  'For any instrument. While you blow, the notes of a chord are played one after the other, in time. Tilt A chooses the note the chord is built on, and how hard you blow is the velocity of each note. The controllers are sent as in the classic mode.',
 ];
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 

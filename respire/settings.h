@@ -31,6 +31,13 @@ const Setting settings[] = {
   {"note_end",      SETTING_BYTE,  &noteEnd,         0,         1},
   // MIDI notes mode (mode_notes.h)
   {"note_aftertouch", SETTING_BYTE, &notesAftertouch, 0,        1},
+  // arpeggio mode (mode_arp.h)
+  {"arp_bpm",       SETTING_FLOAT, &arpBpm,          arpBpmLowest, arpBpmHighest},
+  {"arp_rate",      SETTING_BYTE,  &arpRate,         1,         4},
+  {"arp_pattern",   SETTING_BYTE,  &arpPattern,      0,         3},
+  {"arp_notes",     SETTING_BYTE,  &arpNotes,        1,         8},
+  {"arp_step",      SETTING_BYTE,  &arpStep,         1,         7},
+  {"arp_gate",      SETTING_BYTE,  &arpGate,         5,         100},
   // MPE mode (mode_mpe.h)
   {"mpe_channel",   SETTING_BYTE,  &mpeChannel,      1,         16},
   {"mpe_bend_range", SETTING_BYTE, &mpeBendRange,    0,         96},

@@ -117,10 +117,11 @@ What breath and tilt are turned into is the playing mode, chosen at the top of t
 | Classic: controllers | Blow, suck and the two tilts are each a MIDI controller: everything described above. This is the mode Respire starts in | Shaping a sound that something else plays |
 | MPE notes | Blowing plays a note. Tilt A chooses it and then bends it, blow is its pressure, tilt B its slide | Instruments that know MPE |
 | MIDI notes | Blowing plays a note, chosen with tilt A. The controllers are sent as in the classic mode | Any instrument that plays MIDI notes |
+| Arpeggio | While you blow, the notes of a chord are played one after the other, in time. Tilt A chooses the chord | Any instrument that plays MIDI notes |
 
 ### Choosing a note
 
-In both modes that play notes, the notes lie along tilt A: the lowest note at its lowest
+In the modes that play notes, the notes lie along tilt A: the lowest note at its lowest
 position, the highest at its highest, and between them the notes of a scale that starts on the
 lowest note. When you start blowing, the note nearest to where tilt A is starts.
 
@@ -185,10 +186,37 @@ For instruments that do not know MPE. It is the classic mode with notes added:
   border between two notes does not flutter between them.
 - CC numbers, fine steps, the tilt mode and MIDI learn work as in the classic mode.
 
+### Arpeggio
+
+While you blow, the notes of a chord are played one after the other, at a tempo you type in the
+settings page.
+
+| Gesture | What it does | MIDI |
+|---|---|---|
+| Start blowing | The arpeggio starts, with its first note | Note on |
+| Tilt A | The note the chord is built on, see [Choosing a note](#choosing-a-note). Moving it while the arpeggio runs moves the chord, from the next note on | |
+| Blow | The velocity of each note is how hard you are blowing when it starts. Also the blow controller and aftertouch, as in the MIDI notes mode | Note on, control change, channel aftertouch |
+| Stop blowing | The arpeggio stops. Or, with "a note ends with a suck", it runs on until you suck, as loud as the last note you blew | Note off |
+
+- **Tempo**: 20 to 300 beats a minute, with 1 to 4 notes to the beat (quarter notes, eighth
+  notes, triplets, sixteenth notes). It is Respire's own clock. Nothing keeps it in step with
+  another program: type the same tempo there, and expect the two to drift apart over time.
+- **The chord** is made of notes of the scale: from the note tilt A chooses, every second note
+  of the scale upwards, three of them, unless you change those two numbers. With the major or
+  minor scale that is a triad, and which triad follows the scale as tilt A moves: C major on C,
+  D minor on D. One note of the scale between them instead of two gives a run of neighbouring
+  notes. The chord can reach above the highest note.
+- **Order**: up, down, up and down, or any.
+- **Length of each note**: a share of the time to the next one. At 100 % each note lasts until
+  the next one starts.
+- The notes are on the MIDI channel of the controllers, and CC numbers, fine steps, the tilt
+  mode and MIDI learn work as in the classic mode.
+
 ### Adding a mode
 
-A mode is one file, `mode_name.h`, with four functions: what to do with a new breath reading,
-with a new tilt value, how to end what is sounding, and how to forget what was sent. `modes.h`
+A mode is one file, `mode_name.h`, with five functions: what to do with a new breath reading,
+with a new tilt value, how to end what is sounding, how to forget what was sent, and what to do
+by the clock on every pass of `loop()` (nothing, for most). `modes.h`
 explains them and holds the table of modes; a new mode gets a line there and an entry in the list
 of the settings page. The sensors, the smoothing and the settings page are shared by all modes,
 and `notes.h` has what the modes that play notes share: how a note is chosen, and when it ends.
@@ -238,6 +266,7 @@ What is where:
 | `respire/mode_controller.h` | The controller mode: breath and tilt as MIDI controllers |
 | `respire/mode_mpe.h` | The MPE mode: blowing plays notes, for instruments that know MPE |
 | `respire/mode_notes.h` | The MIDI notes mode: the controllers plus notes, for any instrument |
+| `respire/mode_arp.h` | The arpeggio mode: the notes of a chord, in time |
 | `respire/notes.h` | What the modes that play notes share: how a note is chosen |
 | `respire/battery.h` | Battery level, on boards that bring the battery to an analog pin |
 | `respire/settings.h` | Which settings the settings page can change, and how they are remembered |
@@ -284,7 +313,7 @@ if the board can measure it) and changes these without uploading:
 
 | Part | What can be set |
 |---|---|
-| Playing mode | Classic, MPE notes or MIDI notes (see [Playing modes](#playing-modes)). For the two that play notes: the lowest and highest note, the scale, when a note ends, and whether the velocity follows the blow (and for how long the blow is measured) or is fixed. For MIDI notes also whether blow is sent as aftertouch. For MPE also the pitch bend range and the channel of the notes |
+| Playing mode | Classic, MPE notes, MIDI notes or arpeggio (see [Playing modes](#playing-modes)). For the arpeggio: the tempo, the notes to the beat, the order of the notes, how many notes the chord has, how far apart they are in the scale, and how long each lasts. For those that play notes: the lowest and highest note, the scale, when a note ends, and whether the velocity follows the blow (and for how long the blow is measured) or is fixed. For MIDI notes and the arpeggio also whether blow is sent as aftertouch. For MPE also the pitch bend range and the channel of the notes |
 | Breath | Measure the rest pressure again. The dead band around rest. The pressure that gives the highest blow value, and the one for suck: blow as hard as you will when playing, then press **Use the strongest blow so far**. The response curves of blow and suck |
 | Tilt | The tilt mode after power-up. For tilt A and for tilt B: its two positions, the ones that give 0 and 127 (hold the device at one end of the movement and press **Use where it is now**), its response curve, whether it is split in two, and its rest position (see [Tilt](#tilt)) |
 | Smoothing | The filter on or off, its two values, and the step hysteresis |
@@ -354,7 +383,7 @@ them, and what was saved there wins.
 Breath thresholds are at the top of `blowsuck.h`, the limits for tilt and the tap timing at the
 top of `accel.h`. The dead bands, the full-scale pressures, the response curves and the tilt mode
 after power-up written there are defaults too, and so are the battery's pin and ratio at the top of `battery.h`.
-The playing mode is a default at the top of `modes.h`, the notes at the top of `notes.h`, and what only the MPE mode has at the top of `mode_mpe.h`.
+The playing mode is a default at the top of `modes.h`, the notes at the top of `notes.h`, and what only one mode has at the top of its file (`mode_mpe.h`, `mode_notes.h`, `mode_arp.h`).
 The tilt positions have no default: they are taken in the settings page.
 `settings.h` lists everything the page can change.
 
@@ -467,3 +496,6 @@ device is looking for the bridge.
 - The modes that play notes play one note at a time, and have not been tried with real
   instruments yet: how easy the notes are to hit, and how steady a held pitch is in the MPE mode,
   is still to be found out. The visualizer does not show notes.
+- The arpeggio keeps its own time. It cannot follow the tempo of another program, and it sends
+  no clock for one to follow. Its notes travel over WiFi, so they arrive a few milliseconds
+  apart from where they were sent, not exactly on the beat.

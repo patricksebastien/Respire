@@ -1,5 +1,5 @@
 // Choosing notes: what the playing modes that play notes have in common (mode_mpe.h,
-// mode_notes.h). Included from modes.h.
+// mode_notes.h, mode_arp.h). Included from modes.h.
 //
 // The notes lie along tilt A: the lowest note at its lowest position, the highest note at its
 // highest, and between them the notes of a scale that starts on the lowest note. Blowing starts
@@ -99,6 +99,20 @@ uint8_t noteNearest(float pitch) {
     }
   }
   return nearest;
+}
+
+// The note that is some notes of the scale above another: from has to be a note of the scale,
+// and steps says how many notes up (0: from itself). It stops at the last one MIDI has.
+uint8_t noteScaleUp(uint8_t from, uint8_t steps) {
+  const char *scale = noteScales[(noteScale < noteScaleCount) ? noteScale : 0];
+  uint8_t lowest = noteLowest();
+  uint8_t found = from;
+  for (int note = from + 1; note <= 127 && steps > 0; note++) {
+    if (note < lowest || scale[(note - lowest) % 12] != '1') continue;
+    found = note;
+    steps--;
+  }
+  return found;
 }
 
 // A value of 0.0 .. 127.0 as the step to send (for aftertouch, say), or false when it is not
