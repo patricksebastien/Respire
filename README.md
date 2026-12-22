@@ -132,9 +132,13 @@ lowest note. When you start blowing, the note nearest to where tilt A is starts.
 - The velocity of a note is how hard its blow starts. The first reading of any blow is a small
   one, so the start of the blow is watched for a moment, 20 ms unless you change it, and the
   note then starts with the highest value reached as its velocity. Watching longer tells soft
-  and hard starts apart better, but every note comes that much later. The page shows the
-  velocity of the note that is sounding, which helps to find a good time. You can also switch
-  this off: every note then starts at once, with a fixed velocity.
+  and hard starts apart better, but every note comes that much later. The velocity is never
+  more than the blow reached in that time, so a gentle blow cannot give a loud note. The page
+  shows the velocity of the last note, next to the blow, which helps to find a good time. You
+  can also switch this off: every note then starts at once, with a fixed velocity.
+- If every note is as loud as the next while the page shows different velocities, the
+  instrument takes no notice of velocity: many pads, organs and wind sounds do not. Let the
+  blow itself set how loud it is: see [MIDI notes](#midi-notes).
 - A note ends when you stop blowing. Or, if you choose so, only with a suck: until then the note
   stays, and blowing again shapes the same note.
 - Set the two positions of tilt A (see [Tilt](#tilt)). Without them every note is the lowest note.

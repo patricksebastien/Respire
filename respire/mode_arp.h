@@ -178,7 +178,7 @@ void arpTick() {
   if (micros() - arpStepAt >= period) {
     arpStepAt = micros();
   }
-  if (blowOut > 0) {
+  if (blowOut >= noteStopLevel) {               // (not > 0: see noteStopLevel)
     arpVelocity = noteVelocityNow();          // not blowing (it runs until a suck): as the last one
   }
   arpPlay(arpVelocity);

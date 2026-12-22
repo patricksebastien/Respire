@@ -10,7 +10,13 @@
 // (noteAttackTime) before the note starts, and the highest value in that time is the velocity:
 // a blow that starts hard has got far by then, a gentle one has not. The price is that every
 // note starts that moment later. With noteVelocityFromBlow off, a note starts with the first
-// reading and a fixed velocity.
+// reading and a fixed velocity. The velocity is never more than the blow got to: a gentle blow
+// cannot give a loud note.
+//
+// A note ends when blowing stops. That is not "when blow is 0": the rest pressure drifts while
+// playing (warmth and moisture in the tube), and once it has left the dead band, blow rests a
+// little above 0 and never gets there. So a note ends under noteStopLevel, and starts at
+// noteStartLevel, a bit higher, so that a breath at the border does not start and end notes.
 
 // ---- settings: defaults here, the settings page can change them ---------------------------
 uint8_t noteLow = 48;             // (*) the note at the lowest position of tilt A (60 is middle C)
@@ -32,7 +38,8 @@ const char *const noteScales[] = {
 };
 const uint8_t noteScaleCount = sizeof(noteScales) / sizeof(noteScales[0]);
 
-const float noteStartLevel = 2.0; // of 127: a note starts when blow is at least this. (It ends at 0.)
+const float noteStartLevel = 2.0; // of 127: a note starts when blow is at least this,
+const float noteStopLevel = 1.0;  // ... and ends when blow is back under this (see above)
 const float noteSuckLevel = 2.0;  // of 127: with noteEnd 1, a suck stronger than this ends the note
 const uint8_t noteReleaseVelocity = 64;   // velocity of a note off when blowing just stopped
 
@@ -162,7 +169,7 @@ bool noteStartsNow(uint8_t &velocity) {
 bool noteEndsNow(uint8_t &velocity) {
   if (noteEnd == 0) {
     velocity = noteReleaseVelocity;
-    return blowOut <= 0;
+    return blowOut < noteStopLevel;
   }
   velocity = (uint8_t)(suckOut + 0.5f);       // the harder the suck, the faster the release
   return suckOut > noteSuckLevel;

@@ -182,15 +182,15 @@ button:disabled { opacity: .5; }
       </select>
     </div>
     <div class="field">
-      <label for="note_vel_blow">Velocity follows the blow<small>A blow that starts hard gives a note a high velocity, a gentle one a low velocity. The line under the bars above shows the velocity of the note that is sounding.</small></label>
+      <label for="note_vel_blow">Velocity follows the blow<small>A blow that starts hard gives a note a high velocity, a gentle one a low velocity. The line under the bars above shows the velocity of the last note. Velocity is only how a note starts: see "Blow also as aftertouch" for what follows the blow after that.</small></label>
       <input id="note_vel_blow" name="note_vel_blow" type="checkbox">
     </div>
-    <div class="field">
-      <label for="note_attack_ms">Blow measured for, in milliseconds<small>Only when the velocity follows the blow. The start of a blow is watched this long, and the note starts after it. Longer: soft and hard starts are told apart better, but every note comes that much later.</small></label>
+    <div class="field" id="field_attack">
+      <label for="note_attack_ms">Blow measured for, in milliseconds<small>The start of a blow is watched this long, and the note starts after it. Longer: soft and hard starts are told apart better, but every note comes that much later.</small></label>
       <input id="note_attack_ms" name="note_attack_ms" type="number" min="0" max="100">
     </div>
-    <div class="field">
-      <label for="note_velocity">Fixed velocity<small>The velocity of every note while it does not follow the blow.</small></label>
+    <div class="field" id="field_velocity">
+      <label for="note_velocity">Fixed velocity<small>Every note has this velocity.</small></label>
       <input id="note_velocity" name="note_velocity" type="number" min="1" max="127">
     </div>
     <div class="field" data-mode="2 3">
@@ -555,6 +555,14 @@ function showMode() {
   for (const part of document.querySelectorAll('[data-mode]')) {
     part.hidden = !part.dataset.mode.split(' ').includes(mode);
   }
+  showVelocity();
+}
+
+// Of the two ways a note gets its velocity, only the settings of the one in use are shown
+function showVelocity() {
+  const follows = $('note_vel_blow').checked;
+  $('field_attack').hidden = !follows;
+  $('field_velocity').hidden = follows;
 }
 
 function show(s) {
@@ -584,7 +592,11 @@ function show(s) {
     showMode();
   }
   let note = '';
-  if (s.mode !== 0) note = s.note < 0 ? 'No note.' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + '), velocity ' + s.velocity + '.';
+  if (s.mode !== 0) {
+    note = s.note < 0 ? 'No note' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + ')';
+    // the velocity stays up after the note, so that it can be read at leisure
+    note += s.velocity > 0 ? (s.note < 0 ? ', the last one had velocity ' : ', velocity ') + s.velocity + '.' : '.';
+  }
   $('note_now').textContent = note;
   $('rate').textContent = s.rate > 0 ? s.rate + ' breath readings per second.' : '';
   $('peak_blow').textContent = s.peakBlow > s.restHigh ? s.peakBlow.toFixed(2) : '-';
@@ -638,6 +650,7 @@ for (const field of fields) {
   field.addEventListener('input', () => {
     if (field.type === 'range') drawCurve(field);
     if (field.id === 'play_mode') showMode();
+    if (field.id === 'note_vel_blow') showVelocity();
     say('Changed, not saved yet.');
   });
 }
