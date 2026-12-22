@@ -21,6 +21,14 @@ struct Setting {
 const Setting settings[] = {
   // playing mode: its number in the table of modes.h
   {"play_mode",     SETTING_BYTE,  &playMode,        0,         playModeCount - 1},
+  // MPE mode (mode_mpe.h)
+  {"mpe_channel",   SETTING_BYTE,  &mpeChannel,      1,         16},
+  {"mpe_note_low",  SETTING_BYTE,  &mpeNoteLow,      0,         127},
+  {"mpe_note_high", SETTING_BYTE,  &mpeNoteHigh,     0,         127},
+  {"mpe_scale",     SETTING_BYTE,  &mpeScale,        0,         mpeScaleCount - 1},
+  {"mpe_bend_range", SETTING_BYTE, &mpeBendRange,    0,         96},
+  {"mpe_velocity",  SETTING_BYTE,  &mpeVelocity,     1,         127},
+  {"mpe_note_end",  SETTING_BYTE,  &mpeNoteEnd,      0,         1},
   // MIDI
   {"cc_blow",       SETTING_BYTE,  &ccBlow,          0,         127},
   {"cc_suck",       SETTING_BYTE,  &ccSuck,          0,         127},

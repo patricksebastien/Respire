@@ -58,6 +58,7 @@ a { color: var(--accent); }
 .field .row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 input[type=number], select { width: 6.5em; padding: 7px 8px; font: inherit; color: inherit;
          background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+select { width: auto; min-width: 6.5em; max-width: 100%; }   /* as wide as its longest choice */
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
 input:invalid, input.bad { border-color: var(--bad); outline: 1px solid var(--bad); }
 button { font: inherit; padding: 7px 12px; color: inherit; background: var(--bg);
@@ -89,8 +90,59 @@ button:disabled { opacity: .5; }
   <div class="meter" id="row_tiltB"><span>Tilt B</span><div class="bar"><i id="bar_tiltB"></i></div><b id="num_tiltB">0</b></div>
   <div class="meter apart" id="row_battery" hidden><span>Battery</span><div class="bar"><i id="bar_battery"></i></div><b id="num_battery">-</b></div>
   <p class="note">Pressure <b id="pressure">-</b>, rest from <b id="rest_low">-</b> to <b id="rest_high">-</b>.
-    Tilt sent: <b id="tilt_now">-</b>. <span id="rate"></span> <span id="battery"></span></p>
+    Tilt sent: <b id="tilt_now">-</b>. <span id="note_now"></span> <span id="rate"></span> <span id="battery"></span></p>
   <p><button type="button" id="pause" data-do="sending">Pause</button></p>
+</section>
+
+<section>
+  <h2>Playing mode</h2>
+  <div class="field">
+    <label for="play_mode">What breath and tilt do<small id="about_mode"></small></label>
+    <select id="play_mode" name="play_mode">
+      <option value="0">Controller</option>
+      <option value="1">MPE notes</option>
+    </select>
+  </div>
+  <div data-mode="1">
+    <p class="note">Set what receives the notes to MPE. Both tilts are used, whatever "Tilt after power-up" says: set the positions of tilt A to choose notes and bend them, and those of tilt B for slide. Breath, tilt and smoothing settings below apply as usual.</p>
+    <div class="field">
+      <label for="mpe_note_low">Lowest note<small>The note at the lowest position of tilt A, as a MIDI note number: 48 is C3, 60 is C4 (middle C), 72 is C5. The scale starts on this note.</small></label>
+      <input id="mpe_note_low" name="mpe_note_low" type="number" min="0" max="127">
+    </div>
+    <div class="field">
+      <label for="mpe_note_high">Highest note<small>The note at the highest position of tilt A. Fewer notes between the two are easier to hit.</small></label>
+      <input id="mpe_note_high" name="mpe_note_high" type="number" min="0" max="127">
+    </div>
+    <div class="field">
+      <label for="mpe_scale">Scale<small>A note starts on the note of this scale nearest to where tilt A is.</small></label>
+      <select id="mpe_scale" name="mpe_scale">
+        <option value="0">Every semitone</option>
+        <option value="1">Major</option>
+        <option value="2">Minor</option>
+        <option value="3">Major, five notes</option>
+        <option value="4">Minor, five notes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="mpe_bend_range">Pitch bend range, in semitones<small>Moving tilt A while a note sounds slides its pitch. For the slide to land on the right notes, this has to be the pitch bend range of the instrument that plays them: 48 unless it was changed there. 0: tilt A does not bend the pitch.</small></label>
+      <input id="mpe_bend_range" name="mpe_bend_range" type="number" min="0" max="96">
+    </div>
+    <div class="field">
+      <label for="mpe_note_end">A note ends<small>With a suck: the note stays when blowing stops, and blowing again shapes the same note.</small></label>
+      <select id="mpe_note_end" name="mpe_note_end">
+        <option value="0">When blowing stops</option>
+        <option value="1">With a suck</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="mpe_channel">Channel of the notes<small>2 is the first note channel of an MPE instrument whose main channel is 1.</small></label>
+      <input id="mpe_channel" name="mpe_channel" type="number" min="1" max="16">
+    </div>
+    <div class="field">
+      <label for="mpe_velocity">Velocity of the notes<small>The same for every note: how loud it is follows the blow, as pressure.</small></label>
+      <input id="mpe_velocity" name="mpe_velocity" type="number" min="1" max="127">
+    </div>
+  </div>
 </section>
 
 <section>
@@ -127,7 +179,7 @@ button:disabled { opacity: .5; }
 
 <section>
   <h2>Tilt</h2>
-  <div class="field">
+  <div class="field" data-mode="0">
     <label for="tilt_mode">Tilt after power-up<small>Saving a change also switches to it now. A double tap still steps through the modes.</small></label>
     <select id="tilt_mode" name="tilt_mode">
       <option value="0">Off</option>
@@ -205,7 +257,7 @@ button:disabled { opacity: .5; }
   </div>
 </section>
 
-<section>
+<section data-mode="0">
   <h2>MIDI</h2>
   <div class="field">
     <label for="midi_channel">Channel<small>1 to 16, for all controllers.</small></label>
@@ -360,6 +412,7 @@ async function loadSettings() {
     field.classList.remove('bad');
     if (field.type === 'range') drawCurve(field);
   }
+  showMode();
 }
 
 async function save() {
@@ -414,6 +467,23 @@ function aboutTilt(name, set, usable, arc, split, rest) {
   note.className = (set === 3 && !usable) ? 'note bad' : 'note';
 }
 
+// What each playing mode does, for the text under the list of modes
+const aboutModes = [
+  'Blow, suck and the two tilts are each sent as a MIDI controller. This is how Respire always worked.',
+  'Blowing plays a note. Tilt A chooses the note and then bends it, how hard you blow is its pressure, and tilt B its slide (CC 74). The controllers are not sent. Saving switches to it.',
+];
+const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+// The settings that belong to one playing mode are only shown while that mode is chosen in the
+// list (data-mode says which). They are saved all the same.
+function showMode() {
+  const mode = $('play_mode').value;
+  $('about_mode').textContent = aboutModes[mode] || '';
+  for (const part of document.querySelectorAll('[data-mode]')) {
+    part.hidden = part.dataset.mode !== mode;
+  }
+}
+
 function show(s) {
   let text = 'Playing.';
   if (!s.bridge) text = 'Looking for TouchOSC Bridge. No MIDI is sent until it is found.';
@@ -429,12 +499,16 @@ function show(s) {
 
   meter('blow', s.blow, s.pressureOn);
   meter('suck', s.suck, s.pressureOn);
-  meter('tiltA', s.tiltA, s.accelOn && s.usableA && (s.tiltMode & 1), s.splitA);
-  meter('tiltB', s.tiltB, s.accelOn && s.usableB && (s.tiltMode & 2), s.splitB);
+  meter('tiltA', s.tiltA, s.accelOn && s.usableA && (s.tiltsUsed & 1), s.splitA);
+  meter('tiltB', s.tiltB, s.accelOn && s.usableB && (s.tiltsUsed & 2), s.splitB);
   $('pressure').textContent = s.pressure.toFixed(2);
   $('rest_low').textContent = s.restLow.toFixed(2);
   $('rest_high').textContent = s.restHigh.toFixed(2);
-  $('tilt_now').textContent = tiltModes[s.tiltMode] || '-';
+  $('tilt_now').textContent = tiltModes[s.tiltsUsed] || '-';
+  // a mode that plays notes: the one sounding now, as "C4 (60)"
+  let note = '';
+  if (s.mode !== 0) note = s.note < 0 ? 'No note.' : 'Note ' + noteNames[s.note % 12] + (Math.floor(s.note / 12) - 1) + ' (' + s.note + ').';
+  $('note_now').textContent = note;
   $('rate').textContent = s.rate > 0 ? s.rate + ' breath readings per second.' : '';
   $('peak_blow').textContent = s.peakBlow > s.restHigh ? s.peakBlow.toFixed(2) : '-';
   $('peak_suck').textContent = s.peakSuck < s.restLow ? s.peakSuck.toFixed(2) : '-';
@@ -486,6 +560,7 @@ async function poll() {
 for (const field of fields) {
   field.addEventListener('input', () => {
     if (field.type === 'range') drawCurve(field);
+    if (field.id === 'play_mode') showMode();
     say('Changed, not saved yet.');
   });
 }
@@ -524,6 +599,7 @@ for (const button of document.querySelectorAll('[data-do]')) {
 }
 
 $('save').addEventListener('click', save);
+showMode();
 loadSettings().catch(() => say('The settings could not be read. Reload the page.', true));
 poll();
 </script>

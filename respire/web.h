@@ -138,6 +138,7 @@ void webRequests() {
   if (askLearn != 0) {
     if (!learnAsked) {
       learnAsked = true;
+      modeSilence();                            // a note ends before the sweep, not during it
       // everything else stays quiet from here on, until "Resume" or a tap: a program that is
       // learning must not hear another controller right after this one
       sendSensorData = false;
@@ -200,7 +201,7 @@ void webSendState() {
       positionsSet |= 1 << number;
     }
   }
-  char json[768];
+  char json[896];
   snprintf(json, sizeof(json),
            "{\"bridge\":%d,\"sending\":%d,\"pressureOn\":%d,\"accelOn\":%d,"
            "\"pressure\":%.3f,\"restLow\":%.3f,\"restHigh\":%.3f,"
@@ -209,7 +210,8 @@ void webSendState() {
            "\"tiltA\":%.1f,\"tiltB\":%.1f,\"tiltMode\":%d,\"positionsSet\":%d,"
            "\"usableA\":%d,\"usableB\":%d,\"arcA\":%.0f,\"arcB\":%.0f,"
            "\"splitA\":%d,\"splitB\":%d,\"restA\":%.0f,\"restB\":%.0f,\"rate\":%.0f,"
-           "\"battery\":%.2f,\"batteryOk\":%d,\"batteryPercent\":%.0f,\"batteryLow\":%d}",
+           "\"battery\":%.2f,\"batteryOk\":%d,\"batteryPercent\":%.0f,\"batteryLow\":%d,"
+           "\"mode\":%d,\"tiltsUsed\":%d,\"note\":%d}",
            bridgeFound, sendSensorData, usePressureSensor, useAccelerometerSensor,
            lastReading, restLow, restHigh,
            blowOut, suckOut, peakBlow, peakSuck,
@@ -218,7 +220,8 @@ void webSendState() {
            tiltA.usable, tiltB.usable, tiltA.arc * RAD_TO_DEG, tiltB.arc * RAD_TO_DEG,
            tiltA.split, tiltB.split, tiltA.restAt * RAD_TO_DEG, tiltB.restAt * RAD_TO_DEG,
            rateReadings,
-           batteryMeasured ? batteryVolts : 0.0f, batteryFound(), batteryPercent(), batteryLow());
+           batteryMeasured ? batteryVolts : 0.0f, batteryFound(), batteryPercent(), batteryLow(),
+           modeActive, modeTiltsUsed(), noteSounding);
   webServer.send(200, "application/json", json);
 }
 

@@ -102,19 +102,27 @@ float curveMidi(float value, float curve) {
   return 127.0f * applyCurve(value / 127.0f, curve);
 }
 
-// Send one MIDI control change to TouchOSC Bridge.
-// MIDI channel of every message, 1 to 16. Default; the settings page can change it (see README).
-uint8_t midiChannel = 1;
-
-// TouchOSC wants the four bytes in this order: [0, value, CC number, status].
-void sendCC(uint8_t cc, uint8_t value) {
+// Send one MIDI message to TouchOSC Bridge. status says what it is and on which channel: for
+// channel 1, 176 is a control change, 144 a note on, 128 a note off, 208 channel aftertouch
+// and 224 a pitch bend; add 1 for channel 2, and so on. data1 and data2 are its two data bytes
+// (0..127): CC number and value, note and velocity, or the low and high 7 bits of a pitch bend.
+// TouchOSC wants the four bytes in this order: [0, data2, data1, status].
+void sendMidi(uint8_t status, uint8_t data1, uint8_t data2) {
   uint8_t midi[4];
   midi[0] = 0;
-  midi[1] = value;
-  midi[2] = cc;
-  midi[3] = 176 + (midiChannel - 1);  // control change on that channel: 176 on channel 1
+  midi[1] = data2;
+  midi[2] = data1;
+  midi[3] = status;
   oscUdp.sendMessage("/midi", "m", midi);
   timingMessages++;
+}
+
+// MIDI channel of the controllers, 1 to 16. Default; the settings page can change it (see README).
+uint8_t midiChannel = 1;
+
+// Send one MIDI control change
+void sendCC(uint8_t cc, uint8_t value) {
+  sendMidi(176 + (midiChannel - 1), cc, value);
 }
 
 // MIDI learn. A program that is learning a controller takes the first one it hears, or the

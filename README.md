@@ -18,7 +18,8 @@ the device measures and what it sends.
 
 ## What it sends
 
-All messages are MIDI control changes. Out of the box they are on channel 1, with these numbers:
+Out of the box Respire is a controller: all messages are MIDI control changes, on channel 1,
+with these numbers. (It can also play notes by itself, see [Playing modes](#playing-modes).)
 
 | Gesture | MIDI |
 |---|---|
@@ -107,10 +108,57 @@ that sends it alone: a sweep from 0 to 127 and back, with nobody blowing or tilt
 - Pressing a button again later is a quick way to see what a controller is connected to.
 - TouchOSC Bridge has to be found first: the sweep goes the same way as everything else.
 
+## Playing modes
+
+What breath and tilt are turned into is the playing mode, chosen at the top of the settings page.
+
+| Mode | What it does |
+|---|---|
+| Controller | Blow, suck and the two tilts are each a MIDI controller: everything described above. This is the mode Respire starts in |
+| MPE notes | Blowing plays a note, and tilt chooses, bends and shapes it. For instruments that understand MPE |
+
+### MPE notes
+
+MPE (MIDI Polyphonic Expression) gives each note a MIDI channel of its own, so that pitch bend,
+pressure and timbre belong to that note alone. Respire plays one note at a time:
+
+| Gesture | What it does | MIDI |
+|---|---|---|
+| Start blowing | A note starts. Which one: where tilt A is between the lowest and the highest note, on the nearest note of the scale | Note on |
+| Blow | How hard you blow is the pressure of the note | Channel aftertouch |
+| Tilt A | Moving it while the note sounds slides the pitch, by as many semitones as it moved along the notes. So every note starts in tune | Pitch bend |
+| Tilt B | The slide of the note. A [split](#a-tilt-split-in-two) tilt B gives 64 at rest | CC 74 |
+| Stop blowing | The note ends. Or, if you choose so, only with a suck: until then, blowing again shapes the same note | Note off |
+
+- Set what receives the notes to MPE, and the pitch bend range of its notes to the one in the
+  settings page (48 semitones unless you change it). If the two differ, slides land on the
+  wrong pitch. Set the range to 0 in the page and tilt A only chooses notes.
+- Everything is on one channel, 2 unless you change it: the first note channel of an MPE
+  instrument whose main channel is 1.
+- The lowest and highest note, the scale (every semitone, major, minor, or their five note
+  versions, starting on the lowest note) and the velocity of the notes are in the settings page.
+  Fewer notes between the two ends are easier to hit.
+- Both tilts are used whatever the tilt mode, and a double tap only switches sending back on.
+  Neither tilt has to be set up: without positions for tilt A every note is the lowest note, and
+  without tilt B no slide is sent.
+- The dead band, the pressures for the highest value, the response curves and the smoothing work
+  as in the controller mode. The CC numbers, fine steps and MIDI learn are for the controller
+  mode only.
+- Pausing (a single tap, or the page) ends the note that is sounding, and so does saving the
+  settings or changing the mode: no note is left hanging.
+
+### Adding a mode
+
+A mode is one file, `mode_name.h`, with four functions: what to do with a new breath reading,
+with a new tilt value, how to end what is sounding, and how to forget what was sent. `modes.h`
+explains them and holds the table of modes; a new mode gets a line there and an entry in the list
+of the settings page. The sensors, the smoothing and the settings page are shared by all modes.
+
 ## Taps
 
 - **Double tap**: next tilt mode (off, A, B, A and B, off again). Tilt is off after power-up,
-  unless the settings page says otherwise. A double tap also switches sending back on.
+  unless the settings page says otherwise. A double tap also switches sending back on. (In a
+  playing mode that uses both tilts anyway, that is all it does.)
 - **Single tap**: pause / resume everything, which freezes the current values. It takes effect
   0.4 s after the tap, so that the first tap of a double tap is not mistaken for it.
 
@@ -147,7 +195,9 @@ What is where:
 | `respire/blowsuck.h` | Blow and suck: the pressure sensor |
 | `respire/accel.h` | Tilt and taps: the accelerometer |
 | `respire/respire_util.h` | Smoothing filter, scaling, sending one MIDI control change |
-| `respire/modes.h` | Playing modes: what breath and tilt are turned into. One so far: MIDI controllers |
+| `respire/modes.h` | Playing modes: what breath and tilt are turned into, see [Playing modes](#playing-modes) |
+| `respire/mode_controller.h` | The controller mode: breath and tilt as MIDI controllers |
+| `respire/mode_mpe.h` | The MPE mode: blowing plays notes |
 | `respire/battery.h` | Battery level, on boards that bring the battery to an analog pin |
 | `respire/settings.h` | Which settings the settings page can change, and how they are remembered |
 | `respire/hardware_check.h` | A look at the board, at `http://respire.local/hardware`: what is on its analog pins and on the I2C bus |
@@ -193,6 +243,7 @@ if the board can measure it) and changes these without uploading:
 
 | Part | What can be set |
 |---|---|
+| Playing mode | Controller or MPE notes (see [Playing modes](#playing-modes)). For MPE: the lowest and highest note, the scale, the pitch bend range, when a note ends, the channel and the velocity of the notes |
 | Breath | Measure the rest pressure again. The dead band around rest. The pressure that gives the highest blow value, and the one for suck: blow as hard as you will when playing, then press **Use the strongest blow so far**. The response curves of blow and suck |
 | Tilt | The tilt mode after power-up. For tilt A and for tilt B: its two positions, the ones that give 0 and 127 (hold the device at one end of the movement and press **Use where it is now**), its response curve, whether it is split in two, and its rest position (see [Tilt](#tilt)) |
 | Smoothing | The filter on or off, its two values, and the step hysteresis |
@@ -262,6 +313,7 @@ them, and what was saved there wins.
 Breath thresholds are at the top of `blowsuck.h`, the limits for tilt and the tap timing at the
 top of `accel.h`. The dead bands, the full-scale pressures, the response curves and the tilt mode
 after power-up written there are defaults too, and so are the battery's pin and ratio at the top of `battery.h`.
+The playing mode is a default at the top of `modes.h`, and those of the MPE mode are at the top of `mode_mpe.h`.
 The tilt positions have no default: they are taken in the settings page.
 `settings.h` lists everything the page can change.
 
@@ -371,3 +423,6 @@ device is looking for the bridge.
   The `Respire` access point of the WiFi setup page is open to everyone nearby while it is up, and
   that page can also upload new firmware.
 - All controllers share one MIDI channel.
+- The MPE mode plays one note at a time, and has not been tried with a real MPE instrument yet:
+  how steady a held pitch is, and how easy the notes are to hit, is still to be found out. The
+  visualizer does not show notes.

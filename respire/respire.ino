@@ -10,6 +10,7 @@
 //   accel.h          tilt and taps (ADXL345)
 //   blowsuck.h       blow and suck (XGZP6897D pressure sensor)
 //   modes.h          playing modes: what breath and tilt are turned into
+//   mode_*.h         one file for each playing mode
 //   visualizer.h     live data for the visualizer app on a computer (tools/visualizer)
 //   battery.h        battery level, on boards that bring the battery to an analog pin
 //   settings.h       which settings can be changed without uploading, and how they are remembered
@@ -106,6 +107,7 @@ volatile uint16_t bridgeLocatedPort = 0;
 #include "web.h"
 
 void printMidiSettings() {
+  Serial.printf("playing mode: %s\n", playModes[modeActive].name);
   Serial.printf("MIDI channel %d   blow CC %d   suck CC %d   tilt A CC %d   tilt B CC %d%s\n",
                 midiChannel, ccBlow, ccSuck, tiltA.cc, tiltB.cc, useFineSteps ? "   fine steps" : "");
 }
@@ -431,6 +433,9 @@ void wifiIsBack(system_event_id_t event) {
 // or at another address than before: the messages go there from now on.
 void useBridge() {
   bool moved = bridgeFound;
+  if (moved) {
+    modeSilence();                  // the last chance to end a note where it was started
+  }
   bridgeIp = IPAddress(bridgeLocatedIp);
   bridgePort = bridgeLocatedPort;
   oscUdp.setDestination(bridgeIp, bridgePort);
