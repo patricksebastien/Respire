@@ -3,7 +3,7 @@
 // readAccelerometer() is called from loop() every accelPeriod milliseconds. It sends the two
 // tilts, and acts on taps:
 //   double tap   next tilt mode (off, A, B, A and B), and sending is switched back on.
-//                (A playing mode that uses both tilts anyway has no tilt mode to step: there
+//                (A playing mode that does not go by the tilt mode has none to step: there
 //                a double tap only switches sending back on. See modes.h.)
 //   single tap   pause / resume sending
 //
@@ -354,7 +354,7 @@ void readAccelerometer() {
     tapPending = false;             // its first tap was not a single tap after all
     doubleTapSeen = true;
     lastDoubleTap = now;
-    if (!modeNeedsTilt()) {
+    if (modeFollowsTiltMode()) {
       tiltMode = (tiltMode + 1) % 4;
     }
     sendSensorData = true;

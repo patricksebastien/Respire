@@ -90,32 +90,35 @@ button:disabled { opacity: .5; }
   <div class="meter" id="row_tiltB"><span>Tilt B</span><div class="bar"><i id="bar_tiltB"></i></div><b id="num_tiltB">0</b></div>
   <div class="meter apart" id="row_battery" hidden><span>Battery</span><div class="bar"><i id="bar_battery"></i></div><b id="num_battery">-</b></div>
   <p class="note">Pressure <b id="pressure">-</b>, rest from <b id="rest_low">-</b> to <b id="rest_high">-</b>.
-    Tilt sent: <b id="tilt_now">-</b>. <span id="note_now"></span> <span id="rate"></span> <span id="battery"></span></p>
+    Tilt in use: <b id="tilt_now">-</b>. <span id="note_now"></span> <span id="rate"></span> <span id="battery"></span></p>
   <p><button type="button" id="pause" data-do="sending">Pause</button></p>
 </section>
 
 <section>
   <h2>Playing mode</h2>
   <div class="field">
-    <label for="play_mode">What breath and tilt do<small id="about_mode"></small></label>
+    <label for="play_mode">What breath and tilt do</label>
     <select id="play_mode" name="play_mode">
-      <option value="0">Controller</option>
+      <option value="0">Classic: controllers</option>
       <option value="1">MPE notes</option>
+      <option value="2">MIDI notes</option>
     </select>
   </div>
-  <div data-mode="1">
-    <p class="note">Set what receives the notes to MPE. Both tilts are used, whatever "Tilt after power-up" says: set the positions of tilt A to choose notes and bend them, and those of tilt B for slide. Breath, tilt and smoothing settings below apply as usual.</p>
+  <p class="note" id="about_mode"></p>
+  <div data-mode="1 2">
+    <p class="note" data-mode="1">Set what receives the notes to MPE. Both tilts are used, whatever the tilt mode: set the positions of tilt A to choose notes and bend them, and those of tilt B for slide. The breath, tilt and smoothing settings below apply as usual.</p>
+    <p class="note" data-mode="2">The notes are on the MIDI channel of the controllers. Set the positions of tilt A to choose notes: it is used for that whatever the tilt mode. Everything below applies as in the classic mode.</p>
     <div class="field">
-      <label for="mpe_note_low">Lowest note<small>The note at the lowest position of tilt A, as a MIDI note number: 48 is C3, 60 is C4 (middle C), 72 is C5. The scale starts on this note.</small></label>
-      <input id="mpe_note_low" name="mpe_note_low" type="number" min="0" max="127">
+      <label for="note_low">Lowest note<small>The note at the lowest position of tilt A, as a MIDI note number: 48 is C3, 60 is C4 (middle C), 72 is C5. The scale starts on this note.</small></label>
+      <input id="note_low" name="note_low" type="number" min="0" max="127">
     </div>
     <div class="field">
-      <label for="mpe_note_high">Highest note<small>The note at the highest position of tilt A. Fewer notes between the two are easier to hit.</small></label>
-      <input id="mpe_note_high" name="mpe_note_high" type="number" min="0" max="127">
+      <label for="note_high">Highest note<small>The note at the highest position of tilt A. Fewer notes between the two are easier to hit.</small></label>
+      <input id="note_high" name="note_high" type="number" min="0" max="127">
     </div>
     <div class="field">
-      <label for="mpe_scale">Scale<small>A note starts on the note of this scale nearest to where tilt A is.</small></label>
-      <select id="mpe_scale" name="mpe_scale">
+      <label for="note_scale">Scale<small>A note starts on the note of this scale nearest to where tilt A is.</small></label>
+      <select id="note_scale" name="note_scale">
         <option value="0">Every semitone</option>
         <option value="1">Major</option>
         <option value="2">Minor</option>
@@ -124,23 +127,23 @@ button:disabled { opacity: .5; }
       </select>
     </div>
     <div class="field">
-      <label for="mpe_bend_range">Pitch bend range, in semitones<small>Moving tilt A while a note sounds slides its pitch. For the slide to land on the right notes, this has to be the pitch bend range of the instrument that plays them: 48 unless it was changed there. 0: tilt A does not bend the pitch.</small></label>
-      <input id="mpe_bend_range" name="mpe_bend_range" type="number" min="0" max="96">
-    </div>
-    <div class="field">
-      <label for="mpe_note_end">A note ends<small>With a suck: the note stays when blowing stops, and blowing again shapes the same note.</small></label>
-      <select id="mpe_note_end" name="mpe_note_end">
+      <label for="note_end">A note ends<small>With a suck: the note stays when blowing stops, until you suck.</small></label>
+      <select id="note_end" name="note_end">
         <option value="0">When blowing stops</option>
         <option value="1">With a suck</option>
       </select>
     </div>
     <div class="field">
+      <label for="note_velocity">Velocity of the notes<small>The same for every note: how loud it is follows the blow.</small></label>
+      <input id="note_velocity" name="note_velocity" type="number" min="1" max="127">
+    </div>
+    <div class="field" data-mode="1">
+      <label for="mpe_bend_range">Pitch bend range, in semitones<small>Moving tilt A while a note sounds slides its pitch. For the slide to land on the right notes, this has to be the pitch bend range of the instrument that plays them: 48 unless it was changed there. 0: tilt A does not bend the pitch.</small></label>
+      <input id="mpe_bend_range" name="mpe_bend_range" type="number" min="0" max="96">
+    </div>
+    <div class="field" data-mode="1">
       <label for="mpe_channel">Channel of the notes<small>2 is the first note channel of an MPE instrument whose main channel is 1.</small></label>
       <input id="mpe_channel" name="mpe_channel" type="number" min="1" max="16">
-    </div>
-    <div class="field">
-      <label for="mpe_velocity">Velocity of the notes<small>The same for every note: how loud it is follows the blow, as pressure.</small></label>
-      <input id="mpe_velocity" name="mpe_velocity" type="number" min="1" max="127">
     </div>
   </div>
 </section>
@@ -179,7 +182,7 @@ button:disabled { opacity: .5; }
 
 <section>
   <h2>Tilt</h2>
-  <div class="field" data-mode="0">
+  <div class="field" data-mode="0 2">
     <label for="tilt_mode">Tilt after power-up<small>Saving a change also switches to it now. A double tap still steps through the modes.</small></label>
     <select id="tilt_mode" name="tilt_mode">
       <option value="0">Off</option>
@@ -257,10 +260,10 @@ button:disabled { opacity: .5; }
   </div>
 </section>
 
-<section data-mode="0">
+<section data-mode="0 2">
   <h2>MIDI</h2>
   <div class="field">
-    <label for="midi_channel">Channel<small>1 to 16, for all controllers.</small></label>
+    <label for="midi_channel">Channel<small>1 to 16, for all controllers. The notes of the MIDI notes mode are on it too.</small></label>
     <input id="midi_channel" name="midi_channel" type="number" min="1" max="16">
   </div>
   <div class="field">
@@ -470,17 +473,18 @@ function aboutTilt(name, set, usable, arc, split, rest) {
 // What each playing mode does, for the text under the list of modes
 const aboutModes = [
   'Blow, suck and the two tilts are each sent as a MIDI controller. This is how Respire always worked.',
-  'Blowing plays a note. Tilt A chooses the note and then bends it, how hard you blow is its pressure, and tilt B its slide (CC 74). The controllers are not sent. Saving switches to it.',
+  'For instruments that know MPE. Blowing plays a note. Tilt A chooses the note and then bends it, how hard you blow is its pressure, and tilt B its slide (CC 74). The controllers are not sent.',
+  'For any instrument. Blowing plays a note, chosen with tilt A: move it to another note while blowing and that note plays. The controllers are sent as in the classic mode, so the sound can follow the blow controller (CC 2, breath).',
 ];
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-// The settings that belong to one playing mode are only shown while that mode is chosen in the
-// list (data-mode says which). They are saved all the same.
+// The settings that belong to some playing modes are only shown while one of those modes is
+// chosen in the list (data-mode says which, as "1 2"). They are saved all the same.
 function showMode() {
   const mode = $('play_mode').value;
-  $('about_mode').textContent = aboutModes[mode] || '';
+  $('about_mode').textContent = (aboutModes[mode] || '') + ' Saving switches to it.';
   for (const part of document.querySelectorAll('[data-mode]')) {
-    part.hidden = part.dataset.mode !== mode;
+    part.hidden = !part.dataset.mode.split(' ').includes(mode);
   }
 }
 

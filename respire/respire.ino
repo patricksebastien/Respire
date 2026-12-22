@@ -11,6 +11,7 @@
 //   blowsuck.h       blow and suck (XGZP6897D pressure sensor)
 //   modes.h          playing modes: what breath and tilt are turned into
 //   mode_*.h         one file for each playing mode
+//   notes.h          how the modes that play notes choose a note
 //   visualizer.h     live data for the visualizer app on a computer (tools/visualizer)
 //   battery.h        battery level, on boards that bring the battery to an analog pin
 //   settings.h       which settings can be changed without uploading, and how they are remembered

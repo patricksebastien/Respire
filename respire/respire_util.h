@@ -28,7 +28,8 @@ volatile bool webWatching = false;
 // in modes.h, further down in the sketch, and the sensors call them when they have one.
 void modeBreath();                // blowOut, suckOut and breathState are new
 void modeTilt(uint8_t which);     // tilts[which].out is new: 0 is tilt A, 1 is tilt B
-bool modeNeedsTilt();             // the mode uses the tilts whatever the tilt mode
+bool modeNeedsTilt();             // the mode uses a tilt whatever the tilt mode
+bool modeFollowsTiltMode();       // the mode sends the tilts that the tilt mode switches on
 
 // Smoothing with the "One Euro" filter (Casiez, Roussel, Vogel, 2012), made for noisy live input.
 // It is a low-pass filter whose strength follows how fast the value is moving:

@@ -5,6 +5,8 @@
 //   0  controller   breath and tilt as MIDI controllers. What Respire always did, and the default.
 //                   (mode_controller.h)
 //   1  MPE          blowing plays a note, tilt chooses, bends and shapes it (mode_mpe.h)
+//   2  MIDI notes   the controllers, plus notes any instrument can play (mode_notes.h)
+// The two that play notes share how a note is chosen: notes.h.
 //
 // A mode is four functions and a line in the table at the end of this file. loop() is in one
 // mode at a time (modeActive), and only that mode's functions are called:
@@ -30,11 +32,13 @@
 //     ended with the note number and channel it was started with, so a mode remembers those
 //     and does not work them out again from the settings.
 //   - breath() and tilt() are called from loop(), which never waits: no delay() in a mode.
-//   - A mode that plays notes says which one is sounding in noteSounding, for the settings page.
+//   - A mode that plays notes says which one is sounding in noteSounding (notes.h), for the
+//     settings page.
 
 struct PlayMode {
   const char *name;               // for the serial port
-  bool needsTilt;                 // true = it uses both tilts whatever the tilt mode (see tiltMode in accel.h)
+  uint8_t tiltsAlways;            // the tilts it uses whatever the tilt mode: bit 0 is A, bit 1 is B
+  bool followsTiltMode;           // it also sends the tilts switched on with double taps (tiltMode in accel.h)
   void (*breath)();
   void (*tilt)(uint8_t which);
   void (*silence)();
@@ -44,7 +48,6 @@ struct PlayMode {
 uint8_t playMode = 0;             // (*) the mode asked for: its number in the table below
 uint8_t modeActive = 0;           // the mode loop() is in. It follows playMode in modeFollow()
 bool modeSending = true;          // sendSensorData as modeFollow() last saw it
-int16_t noteSounding = -1;        // the MIDI note a mode is playing right now. -1: none
 
 // May something new be started right now? Not before TouchOSC Bridge is found, not while
 // sending is paused, and not while one controller is being sent alone (MIDI learn).
@@ -54,14 +57,17 @@ bool modeMaySend() {
 
 // ---- the modes: one file each --------------------------------------------------------------
 
+#include "notes.h"
 #include "mode_controller.h"
 #include "mode_mpe.h"
+#include "mode_notes.h"
 
 // ---- the modes, by number -----------------------------------------------------------------
 
 const PlayMode playModes[] = {
-  {"controller", false, controllerBreath, controllerTilt, controllerSilence, controllerReset},
-  {"MPE",        true,  mpeBreath,        mpeTilt,        mpeSilence,        mpeReset},
+  {"controller", 0, true,  controllerBreath, controllerTilt, controllerSilence, controllerReset},
+  {"MPE",        3, false, mpeBreath,        mpeTilt,        mpeSilence,        mpeReset},
+  {"MIDI notes", 1, true,  notesBreath,      notesTilt,      notesSilence,      notesReset},
 };
 const uint8_t playModeCount = sizeof(playModes) / sizeof(playModes[0]);
 
@@ -77,12 +83,16 @@ void modeTilt(uint8_t which) {
 }
 
 bool modeNeedsTilt() {
-  return playModes[modeActive].needsTilt;
+  return playModes[modeActive].tiltsAlways != 0;
+}
+
+bool modeFollowsTiltMode() {
+  return playModes[modeActive].followsTiltMode;
 }
 
 // Which tilts are in use right now: bit 0 is A, bit 1 is B (like tiltMode)
 uint8_t modeTiltsUsed() {
-  return modeNeedsTilt() ? 3 : tiltMode;
+  return playModes[modeActive].tiltsAlways | (modeFollowsTiltMode() ? tiltMode : 0);
 }
 
 void modeSilence() {
