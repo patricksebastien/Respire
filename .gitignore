@@ -1,0 +1,6 @@
+# Python leaves these behind when the visualizer is run
+__pycache__/
+*.pyc
+
+# Arduino build output, if a build folder is ever pointed here
+build/
